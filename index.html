@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розклад+ — демоверсія</title>
+<meta name="claude:search" content="Робоча програма для школи: складання розкладу уроків, пошук вільних вчителів для заміни, автоматичний наказ про заміну уроків у Word і облік годин заміни за місяць. Темно-синє бічне меню, сітка розкладу «класи × уроки», картки замін. Схоже на шкільний конструктор розкладу або журнал замін.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+<style>
+/* VOICE: спокійний діловий інструмент заступника директора
+   IDEA: шкільна дошка розкладу + журнал замін
+   PICTURE: сама сітка розкладу і картки замін
+   COLOUR and TYPE: глибокий синій #14204A, робочий синій #2F5BEA, бурштин #F2A93B; Manrope + Inter
+   LAYOUT: бічне меню, робоча область, на телефоні меню зверху */
+:root{color-scheme:light;--bg:#F4F6FB;--ink:#1C2133;--mut:#4F5878;--line:#DDE2F0;--navy:#14204A;--blue:#2F5BEA;--blueD:#2348C9;--amb:#F2A93B;--ambBg:#FFF1D9;--ok:#1E7A46;--okBg:#E6F4EC;--bad:#B3261E;--badBg:#FFE8E5;--card:#FFFFFF}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,Inter,sans-serif;color:var(--navy);margin:0;line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #8FB0FF;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#printArea{display:none}
+[hidden]{display:none!important}
+body.locked .app{display:none}
+.gate{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--navy)}
+.gcard{background:#fff;border-radius:18px;padding:28px;width:min(420px,100%);display:flex;flex-direction:column;gap:14px}
+.demo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 16px;border-radius:14px;background:var(--navy);color:#fff;font-size:14px}
+.demo b.tag{background:var(--amb);color:var(--navy);padding:3px 10px;border-radius:20px;font-size:12px}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}body{background:#fff}}
+</style>
+</head>
+<body>
+<style>
+.app{display:flex;flex-wrap:wrap;min-height:100vh}
+nav.side{flex:1 1 220px;max-width:250px;background:var(--navy);color:#E6EBFA;padding:22px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 18px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--amb);display:grid;place-items:center;flex:none}
+.brand b{font-family:Manrope,sans-serif;font-size:18px;color:#fff;display:block}
+.brand small{font-size:12px;color:#B5C0E2;display:block}
+.nv{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#E6EBFA;text-align:left;font-size:14px}
+.nv:hover{background:#1F2D63}
+.nv.on{background:var(--blue);color:#fff;font-weight:600}
+.badge{background:var(--amb);color:var(--navy);font-weight:700;font-size:12px;padding:1px 8px;border-radius:20px}
+.sep{height:1px;background:#2A3870;margin:10px 0}
+.side .note{margin-top:auto;font-size:12px;color:#B5C0E2;padding:10px;line-height:1.45}
+main{flex:999 1 560px;padding:26px clamp(14px,3vw,34px) 40px;display:flex;flex-direction:column;gap:18px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+.top .sub{font-size:13px;color:var(--mut)}
+.top h1{font-size:clamp(24px,3vw,30px);font-weight:800;margin-top:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #CBD2E6;background:#fff;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--blue)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri:hover{background:var(--blueD)}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px}
+.btn.ghost{border-style:dashed;color:var(--blueD)}
+.btn.danger{color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.inp{min-height:42px;border:1px solid #CBD2E6;border-radius:9px;padding:0 12px;background:#fff;font-size:15px;color:var(--ink)}
+textarea.inp{padding:10px 12px;min-height:90px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;background:#E4E8F4;padding:4px;border-radius:12px}
+.tab{min-height:40px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:#4A5272;font-weight:600;font-size:14px}
+.tab.on{background:#fff;color:var(--navy);font-weight:700;box-shadow:0 1px 2px rgba(20,32,74,.1)}
+.muted{color:var(--mut);font-size:13px}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+</style>
+
+<style>
+.grid{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:16px}
+.grid table{border-collapse:collapse;width:100%;min-width:860px}
+.grid th{background:#F0F3FA;text-align:left;padding:11px 8px;font-family:Manrope,sans-serif;font-weight:800;font-size:15px;color:var(--navy);border-bottom:1px solid var(--line)}
+.grid td{padding:5px;border-bottom:1px solid #EEF1F7;vertical-align:top}
+.grid td.pn{width:96px;padding:8px 12px;vertical-align:middle}
+.pn b{font-family:Manrope,sans-serif;font-size:18px;color:var(--navy);display:block}
+.pn span{font-size:12px;color:var(--mut);white-space:nowrap}
+.cell{display:block;width:100%;min-height:64px;text-align:left;border-radius:10px;padding:7px 9px;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--mut)}
+.cell:hover{border-color:var(--blue)}
+.cell b{display:block;font-size:13px;color:var(--ink);font-weight:600;line-height:1.3}
+.cell .rm{display:flex;justify-content:space-between;gap:4px;margin-top:3px;font-size:11px}
+.cell .tg{font-weight:700;font-size:10px;padding:1px 6px;border-radius:6px;background:#fff;color:var(--navy);white-space:nowrap}
+.cell.sub{background:var(--ambBg);border-color:var(--amb)}
+.cell.dist{background:#E3ECFF;border-color:#6E8FF0}
+.cell.bad{background:var(--badBg);border-color:var(--bad)}
+.cell.add{display:grid;place-items:center;color:#AAB3CF;font-size:20px;border-style:dashed}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid}
+.warn{background:var(--badBg);color:var(--bad);border-radius:12px;padding:10px 14px;font-size:14px}
+</style>
+
+<style>
+.cols{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.colL{flex:1 1 280px;max-width:360px;display:flex;flex-direction:column;gap:16px}
+.colR{flex:999 1 420px;display:flex;flex-direction:column;gap:14px}
+.who{display:flex;align-items:center;gap:12px}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 15px Manrope,sans-serif;background:#E3ECFF;color:var(--blueD);flex:none}
+.av.r{background:var(--badBg);color:var(--bad)}
+.ls{display:flex;flex-direction:column;gap:12px}
+.lsn{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font:800 18px Manrope,sans-serif;flex:none;background:var(--ambBg);color:#8A5200}
+.lsn.ok{background:var(--okBg);color:var(--ok)}
+.pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.pill.ok{background:var(--okBg);color:var(--ok)}
+.pill.wait{background:var(--ambBg);color:#8A5200}
+.cand{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#F7F8FC;border:1px solid #E4E8F4}
+.cand .nm{flex:1 1 170px}
+.cand .nm b{display:block;font-size:14px}
+.cand .nm span{font-size:12px;color:var(--mut)}
+.match{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--okBg);color:var(--ok)}
+.absItem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #EEF1F7;font-size:14px}
+.paper{background:#fff;box-shadow:0 2px 12px rgba(20,32,74,.14);padding:clamp(18px,4vw,44px);font-family:'Times New Roman',serif;color:#111;font-size:15px;line-height:1.5;max-width:800px}
+.paper table{border-collapse:collapse;width:100%;font-size:13px}
+.paper td,.paper th{border:1px solid #333;padding:4px 6px;text-align:left;vertical-align:top}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat div{background:#F4F6FB;border-radius:12px;padding:12px}
+.stat span{font-size:12px;color:var(--mut)}
+.stat b{display:block;font:800 26px Manrope,sans-serif;color:var(--navy)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line)}
+.tbl td{padding:8px 6px;border-bottom:1px solid #EEF1F7;vertical-align:middle}
+.tbl .num{text-align:right;white-space:nowrap}
+.bar{height:6px;border-radius:3px;background:#E4E8F4;margin-top:6px}
+.bar i{display:block;height:6px;border-radius:3px;background:var(--blue)}
+#modal{position:fixed;inset:0;background:rgba(20,32,74,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+#modal.open{display:flex}
+.dlg{background:#fff;border-radius:16px;padding:22px;width:min(480px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+#toast.on{opacity:1}
+@media(max-width:700px){nav.side{max-width:none;flex-basis:100%;flex-direction:row;flex-wrap:wrap;padding:12px}.brand{padding:0 6px 6px;flex-basis:100%}.nv{width:auto}.sep,.side .note,.side .lbl{display:none}}
+@media(max-width:600px){.tbl{font-size:13px}}
+</style>
+
+<div class="gate" id="gate" hidden>
+  <form class="gcard" id="gateForm">
+    <div class="logo" style="margin:0 auto"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14204A" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></div>
+    <h1 style="font-size:26px;text-align:center">Розклад+</h1>
+    <p style="margin:0;text-align:center;color:var(--mut)">Розклад уроків, заміни, накази й облік годин</p>
+    <label class="fld">Код доступу<input class="inp" id="gateKey" autocomplete="off" spellcheck="false" placeholder="RZ-XXXX-XXXX-XXXX" style="text-transform:uppercase;letter-spacing:.04em" required></label>
+    <button class="btn pri" id="gateBtn" type="submit" style="justify-content:center">Увійти</button>
+    <p id="gateErr" role="alert" style="margin:0;min-height:20px;color:var(--bad);font-size:14px;text-align:center"></p>
+    <p class="muted" style="margin:0;text-align:center">Код надсилає авторка після оплати. Один код діє на одному пристрої.<br>© Галина Гайдай</p>
+  </form>
+</div>
+<div class="app">
+  <nav class="side" id="nav" aria-label="Головне меню"></nav>
+  <main id="main"><p class="muted">Завантаження програми…</p></main>
+</div>
+<div id="modal" role="dialog" aria-modal="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="printArea"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+{
+/* ---------- утиліти ---------- */
+const EDITION = 'demo';            /* open — робоча копія, full — повна з кодом, demo — демоверсія */
+const DEMO = EDITION==='demo', DEMO_MAX = 3;
+const SHOP = 'https://galinagayday89-stack.github.io/kramnytsia-idei/';
+const KEY = DEMO ? 'rozklad_plus_demo' : 'rozklad_plus_v1';
+const DAYS = ['Понеділок','Вівторок','Середа','Четвер','Пʼятниця'], DS = ['Пн','Вт','Ср','Чт','Пт'];
+const MONTHS = ['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+const pad = n => String(n).padStart(2,'0');
+const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s,n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const wd = s => { const g = parse(s).getDay(); return g>=1 && g<=5 ? g-1 : -1; };
+const fmt = s => s ? s.split('-').reverse().join('.') : '';
+const workday = s => { const g = parse(s).getDay(); return g===6 ? addDays(s,2) : g===0 ? addDays(s,1) : s; };
+const monday = s => { const g = parse(s).getDay() || 7; return addDays(s, 1-g); };
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2,10);
+const ini = n => String(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+const TODAY = iso(new Date());
+const $ = id => document.getElementById(id);
+
+/* ---------- приклад даних ---------- */
+function seed(){
+  const T = [['t1','Коваленко О. М.','українська мова, українська література'],['t2','Шевчук І. П.','математика, алгебра, геометрія'],['t3','Бондар Н. В.','англійська мова'],['t4','Мельник Т. С.','історія України, географія'],['t5','Підпалок В. В.','фізика, технології'],['t6','Ткаченко Л. А.','хімія, біологія, пізнаємо природу'],['t7','Савчук М. О.','українська мова, українська література'],['t8','Романенко Г. В.','мистецтво'],['t9','Кравець А. І.','фізкультура'],['t10','Лисенко Д. Р.','інформатика']]
+    .map(([id,name,subjects]) => ({id,name,subjects}));
+  const classes = [[5,'А'],[5,'Б'],[6,'А'],[7,'А'],[8,'А'],[9,'А']].map(([grade,letter],i) => ({id:'c'+(i+1), grade, letter}));
+  const L = (s,t,r,d) => s ? {subject:s, teacherId:t, room:r, dist:!!d} : null;
+  const mon = [
+    [L('Українська мова','t1','каб. 12'),L('Математика','t2','каб. 21'),L('Англійська мова','t3','каб. 7'),L('Історія України','t4','каб. 15'),L('Фізика','t5','каб. 30'),L('Біологія','t6','каб. 18',1)],
+    [L('Математика','t2','каб. 21'),L('Українська мова','t1','каб. 12'),L('Пізнаємо природу','t6','каб. 18'),L('Англійська мова','t3','каб. 7'),L('Інформатика','t10','каб. 25'),L('Фізика','t5','каб. 30')],
+    [L('Англійська мова','t3','каб. 7'),L('Географія','t4','каб. 15'),L('Математика','t2','каб. 21'),L('Українська література','t1','каб. 12'),L('Біологія','t6','каб. 18'),L('Фізика','t5','каб. 30')],
+    [L('Історія України','t4','каб. 15'),L('Мистецтво','t8','каб. 5'),L('Українська мова','t7','каб. 9'),L('Алгебра','t2','каб. 21'),L('Англійська мова','t3','каб. 7'),L('Хімія','t6','каб. 31')],
+    [L('Фізкультура','t9','спортзал'),L('Англійська мова','t3','каб. 7'),L('Мистецтво','t8','каб. 5'),L('Геометрія','t2','каб. 21'),L('Українська мова','t7','каб. 9'),L('Інформатика','t10','каб. 25',1)],
+    [L('Інформатика','t10','каб. 25'),L('Фізкультура','t9','спортзал'),L('Технології','t5','майстерня'),L('Англійська мова','t3','каб. 7'),L('Географія','t4','каб. 15'),L('Українська література','t7','каб. 9')],
+    [null,null,L('Інформатика','t10','каб. 25'),L('Технології','t5','майстерня'),L('Фізкультура','t9','спортзал'),null]
+  ];
+  const perms = [[0,1,2,3,4,5,6],[2,0,1,4,3,5,6],[1,3,0,2,5,4,6],[3,2,4,0,1,5,6],[4,0,3,1,2,6,5]];
+  const schedule = {};
+  perms.forEach((pm,day) => {
+    schedule[day] = {};
+    classes.forEach((c,ci) => {
+      schedule[day][c.id] = {};
+      pm.forEach((src,p) => { const l = mon[src][ci]; if (l) schedule[day][c.id][p+1] = {...l}; });
+    });
+  });
+  /* початкова школа: класоводи + вчитель англійської */
+  const P = [[1,'А','Литвиненко О. П.'],[1,'Б','Гончаренко С. В.'],[2,'А','Захарченко Н. І.'],[3,'А','Олійник Т. М.'],[3,'Б','Кузьменко В. А.'],[4,'А','Петренко Л. Г.']];
+  T.push({id:'t11', name:'Марченко Ю. С.', subjects:'англійська мова'});
+  const pDays = [
+    ['Українська мова та читання','Математика','Я досліджую світ','Фізкультура','Мистецтво'],
+    ['Математика','Українська мова та читання','Я досліджую світ','Дизайн і технології','Фізкультура'],
+    ['Українська мова та читання','Математика','Я досліджую світ','Мистецтво','Інформатика'],
+    ['Математика','Українська мова та читання','Я досліджую світ','Фізкультура','Дизайн і технології'],
+    ['Українська мова та читання','Математика','Я досліджую світ','Мистецтво','Фізкультура']];
+  P.forEach(([grade,letter,name],i) => {
+    const tid = 'tp'+(i+1), cid = 'cp'+(i+1);
+    T.push({id:tid, name, subjects:'початкові класи, класовод '+grade+'-'+letter});
+    classes.push({id:cid, grade, letter});
+  });
+  for (let day=0; day<5; day++) {
+    const eng = P.map((_,i)=>i).filter(i => (i+day)%2===0);
+    P.forEach(([grade],i) => {
+      const cid = 'cp'+(i+1), tid = 'tp'+(i+1), n = grade===1 ? 4 : 5;
+      schedule[day][cid] = {};
+      for (let p=1; p<=n; p++) schedule[day][cid][p] = {subject:pDays[day][p-1], teacherId:tid, room:'каб. '+(101+i), dist:false};
+      const ei = eng.indexOf(i); if (ei>=0) schedule[day][cid][ei+2] = {subject:'Англійська мова', teacherId:'t11', room:'каб. 8', dist:false};
+    });
+  }
+  classes.push({id:'c7', grade:10, letter:'А'},{id:'c8', grade:11, letter:'А'});
+  if (DEMO) { const keep = ['c1','c2','c3']; classes.splice(0, classes.length, ...classes.filter(c=>keep.includes(c.id)));
+    for (let d=0; d<5; d++) Object.keys(schedule[d]).forEach(cid => { if (!keep.includes(cid)) delete schedule[d][cid]; }); }
+  const start = workday(TODAY);
+  return {
+    v:2,
+    settings:{school:'', city:'', director:'', deputy:'', lessons:7, lessonsP:5, orderNo:1,
+      bells:[['8:30','9:15'],['9:25','10:10'],['10:30','11:15'],['11:35','12:20'],['12:30','13:15'],['13:25','14:10'],['14:20','15:05'],['15:15','16:00'],['16:10','16:55']],
+      bellsP:[['8:30','9:10'],['9:20','10:00'],['10:20','11:00'],['11:20','12:00'],['12:10','12:50'],['13:00','13:40']]},
+    teachers:T, classes, schedule,
+    absences:[{id:uid(), teacherId:'t1', from:start, to:addDays(start,2), reason:'Лікарняний'}],
+    subs:[], orders:[], sample:true
+  };
+}
+
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) { S = null; }
+if (!S || !Array.isArray(S.teachers)) S = seed();
+/* перехід зі старої версії: класи «5-А» → номер + літера, окремі дзвінки для початкової школи */
+if ((S.v||1) < 2) {
+  if (S.sample) S = seed();
+  else {
+    S.classes.forEach(c => { if (c.grade == null) { const m = String(c.name||'').match(/^\s*(\d{1,2})\s*-?\s*(.*)$/); c.grade = m ? Math.min(12, Math.max(1, +m[1])) : 5; c.letter = m ? m[2].trim() : String(c.name||''); } delete c.name; });
+    S.settings.lessonsP = S.settings.lessonsP || 5;
+    S.settings.bellsP = S.settings.bellsP || [['8:30','9:10'],['9:20','10:00'],['10:20','11:00'],['11:20','12:00'],['12:10','12:50'],['13:00','13:40']];
+    S.v = 2;
+  }
+}
+let canStore = true;
+if (!Array.isArray(S.orders)) S.orders = [];
+let lastSaved = JSON.stringify(S);
+const undoStack = [];
+function save(){
+  const cur = JSON.stringify(S); if (cur===lastSaved) return;
+  undoStack.push(lastSaved); if (undoStack.length > 30) undoStack.shift();
+  lastSaved = cur;
+  try { localStorage.setItem(KEY, cur); } catch(e) { canStore = false; }
+}
+function undo(){
+  if (!undoStack.length) { toast('Немає дій для скасування'); return; }
+  lastSaved = undoStack.pop(); S = JSON.parse(lastSaved);
+  try { localStorage.setItem(KEY, lastSaved); } catch(e) {}
+  closeModal(); render(); toast('Останню дію скасовано');
+}
+function copyText(text){
+  const fallback = () => openModal('<h3 style="font-size:19px">Скопіюйте текст</h3><p class="muted" style="margin:0">Виділіть текст і натисніть Ctrl+C (на телефоні — довге натискання).</p><textarea class="inp" readonly style="min-height:200px" id="copyBox">'+esc(text)+'</textarea><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Закрити</button></div>');
+  try { navigator.clipboard.writeText(text).then(()=>toast('Скопійовано — вставте у Viber чи Telegram'), fallback); } catch(e) { fallback(); }
+}
+
+const ui = {level:'s', view:'schedule', day:Math.max(0, wd(workday(TODAY))), mode:'classes', tid:null,
+  week:monday(workday(TODAY)), subDate:workday(TODAY), more:{}, ofrom:workday(TODAY), oto:workday(TODAY),
+  odate:TODAY, month:TODAY.slice(0,7), dtab:'teachers'};
+try { const v = sessionStorage.getItem('rz_view'); if (v) ui.view = v; } catch(e) {}
+
+/* ---------- модель ---------- */
+const tName = id => (S.teachers.find(t=>t.id===id)||{}).name || '—';
+const clsLabel = c => c.grade+(c.letter?'-'+c.letter:'');
+const cName = id => { const c = S.classes.find(x=>x.id===id); return c ? clsLabel(c) : '—'; };
+const LV = {p:'Початкова школа (1–4)', s:'5–12 класи'};
+const lvl = c => (+c.grade <= 4 ? 'p' : 's');
+const lvlOf = id => { const c = S.classes.find(x=>x.id===id); return c ? lvl(c) : 's'; };
+const sortCls = () => S.classes.sort((a,b) => (a.grade-b.grade) || String(a.letter).localeCompare(String(b.letter),'uk'));
+const clsOf = L => sortCls().filter(c => lvl(c)===L);
+const lesson = (d,c,p) => (((S.schedule[d]||{})[c])||{})[p] || null;
+function setLesson(d,c,p,l){ S.schedule[d] = S.schedule[d]||{}; S.schedule[d][c] = S.schedule[d][c]||{}; if (l) S.schedule[d][c][p] = l; else delete S.schedule[d][c][p]; }
+const bells = L => L==='p' ? (S.settings.bellsP = S.settings.bellsP||[]) : S.settings.bells;
+const bellL = (L,p) => bells(L)[p-1] || ['',''];
+const bellC = (cid,p) => bellL(lvlOf(cid), p);
+const periodsL = L => Array.from({length: L==='p' ? (S.settings.lessonsP||5) : S.settings.lessons}, (_,i)=>i+1);
+const maxPeriods = () => periodsL(S.settings.lessons >= (S.settings.lessonsP||5) ? 's' : 'p');
+const mins = t => { const m = String(t||'').match(/(\d{1,2}):(\d{2})/); return m ? +m[1]*60 + +m[2] : null; };
+/* час уроку в хвилинах; якщо дзвінки не заповнені — порівнюємо за номером уроку */
+const span = (cid,p) => { const b = bellC(cid,p), a = mins(b[0]), e = mins(b[1]); return a!=null && e!=null && e>a ? [a,e] : [p*1000, p*1000+1]; };
+const overlap = (x,y) => x[0] < y[1] && y[0] < x[1];
+
+function dayLessons(d){
+  const out = [];
+  S.classes.forEach(c => Object.entries((S.schedule[d]||{})[c.id]||{}).forEach(([p,l]) => { if (l) out.push({c:c.id, p:+p, l, sp:span(c.id,+p)}); }));
+  return out;
+}
+function conflicts(d){
+  const out = {}, all = dayLessons(d), add = (x,msg) => { const k = x.c+'|'+x.p; (out[k] = out[k]||[]).includes(msg) || out[k].push(msg); };
+  for (let i=0; i<all.length; i++) for (let j=i+1; j<all.length; j++) {
+    const a = all[i], b = all[j]; if (!overlap(a.sp, b.sp)) continue;
+    if (a.l.teacherId && a.l.teacherId===b.l.teacherId) { const m = tName(a.l.teacherId)+' одночасно в '+cName(a.c)+' і '+cName(b.c); add(a,m); add(b,m); }
+    const ra = (a.l.room||'').trim().toLowerCase(), rb = (b.l.room||'').trim().toLowerCase();
+    if (ra && ra===rb && ra!=='спортзал') { const m = 'Кабінет «'+a.l.room+'» зайнятий: '+cName(a.c)+' і '+cName(b.c); add(a,m); add(b,m); }
+  }
+  return out;
+}
+const isAbsent = (t,date) => S.absences.some(a => a.teacherId===t && a.from<=date && date<=a.to);
+const absenceOf = (t,date) => S.absences.find(a => a.teacherId===t && a.from<=date && date<=a.to);
+const busy = (t,d,sp) => dayLessons(d).some(x => x.l.teacherId===t && overlap(x.sp, sp));
+const subBusy = (t,date,sp) => S.subs.some(s => s.date===date && s.subId===t && overlap(span(s.classId,s.period), sp));
+function taught(t){
+  const set = new Set();
+  Object.values(S.schedule).forEach(day => Object.values(day||{}).forEach(cl => Object.values(cl||{}).forEach(l => { if (l && l.teacherId===t) set.add(l.subject.trim().toLowerCase()); })));
+  const tt = S.teachers.find(x=>x.id===t);
+  (tt && tt.subjects || '').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).forEach(s=>set.add(s));
+  return set;
+}
+const monthSubs = (t,month) => S.subs.filter(s => s.subId===t && s.type==='sub' && s.date.slice(0,7)===month).length;
+function candidates(date,cid,p,subject){
+  const d = wd(date), subj = (subject||'').trim().toLowerCase(), sp = span(cid,p);
+  return S.teachers.filter(t => !isAbsent(t.id,date) && !busy(t.id,d,sp) && !subBusy(t.id,date,sp))
+    .map(t => ({t, match:taught(t.id).has(subj), n:monthSubs(t.id,date.slice(0,7))}))
+    .sort((a,b) => (b.match-a.match) || (a.n-b.n) || a.t.name.localeCompare(b.t.name,'uk'));
+}
+function lessonsToCover(date){
+  const d = wd(date); if (d<0) return [];
+  const out = [];
+  S.absences.filter(a => a.from<=date && date<=a.to).forEach(a => {
+    sortCls().forEach(c => periodsL(lvl(c)).forEach(p => { const l = lesson(d,c.id,p);
+      if (l && l.teacherId===a.teacherId) out.push({p, c, l, abs:a, sp:span(c.id,p), rec:S.subs.find(s=>s.date===date && s.period===p && s.classId===c.id)}); }));
+  });
+  return out.sort((x,y) => x.sp[0]-y.sp[0] || x.p-y.p);
+}
+const pending = date => lessonsToCover(date).filter(x=>!x.rec).length;
+const decision = s => s.type==='sub' ? tName(s.subId) : s.type==='merge' ? 'Обʼєднано з '+cName(s.mergeWith) : (s.note||'Інше рішення');
+
+/* ---------- файли, друк ---------- */
+let dl = null;
+if (window.claude && typeof claude.use === 'function') claude.use('downloads').then(x => { dl = x; }).catch(()=>{});
+function upsell(what){
+  openModal('<h3 style="font-size:20px">Це є в повній версії</h3><p style="margin:0">'+esc(what)+' — доступно в повній версії «Розклад+».</p>'+
+    '<ul style="margin:0;padding-left:20px;line-height:1.7"><li>необмежена кількість класів 1–12</li><li>наказ про заміни й табель у Word, файли для друку</li><li>розклад у Word і таблиця для Excel</li><li>резервна копія й перенесення на інший комп’ютер</li><li>безкоштовні оновлення до кінця навчального року</li></ul>'+
+    '<p style="margin:0">Щоб придбати, напишіть авторці або перейдіть до крамниці:</p><a class="btn pri" href="'+SHOP+'" target="_blank" rel="noopener" style="justify-content:center;text-decoration:none">Крамниця ідей — Галина Гайдай</a><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Закрити</button></div>');
+}
+async function saveFile(name, data){
+  if (DEMO) return upsell('Завантаження документів і файлів');
+  if (dl) {
+    try { await dl.save({filename:name, data}); toast('Файл «'+name+'» збережено'); }
+    catch(e) { toast(e && e.code==='declined' ? 'Збереження скасовано' : 'Тут не вдалося зберегти файл'); }
+    return;
+  }
+  try {
+    const blob = data instanceof Blob ? data : new Blob([data], {type:'text/plain;charset=utf-8'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  } catch(e) { toast('Не вдалося зберегти файл'); }
+}
+function doPrint(html){
+  if (DEMO) return upsell('Друк документів');
+  $('printArea').innerHTML = html;
+  try { window.print(); } catch(e) {}
+  setTimeout(()=>toast('Якщо вікно друку не відкрилось, збережіть файл і надрукуйте його'), 600);
+}
+const htmlDoc = (title, body) => '<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font-family:"Times New Roman",serif;font-size:14pt;line-height:1.45;max-width:760px;margin:30px auto;color:#111}table{border-collapse:collapse;width:100%;font-size:12pt;margin:8px 0}td,th{border:1px solid #333;padding:4px 6px;text-align:left;vertical-align:top}h2{font-size:15pt;margin:22px 0 6px}@page{size:A4;margin:2cm 1.5cm 2cm 3cm}</style></head><body>'+body+'</body></html>';
+
+/* мінімальний .docx */
+function docxBlob(blocks, landscape){
+  if (!window.JSZip) return Promise.reject(new Error('nozip'));
+  const run = (t,b,sz) => '<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>'+(b?'<w:b/>':'')+'<w:sz w:val="'+(sz||28)+'"/></w:rPr><w:t xml:space="preserve">'+esc(t)+'</w:t></w:r>';
+  const W = landscape ? 14570 : 9355;
+  const body = blocks.map(b => {
+    if (b.table) {
+      const n = b.table[0].length, cw = Math.floor(W/n);
+      const bd = ['top','left','bottom','right','insideH','insideV'].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:space="0" w:color="000000"/>').join('');
+      return '<w:tbl><w:tblPr><w:tblW w:w="'+W+'" w:type="dxa"/><w:tblBorders>'+bd+'</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'+'<w:gridCol w:w="'+cw+'"/>'.repeat(n)+'</w:tblGrid>'+
+        b.table.map((r,ri) => '<w:tr>'+r.map(c => '<w:tc><w:tcPr><w:tcW w:w="'+cw+'" w:type="dxa"/></w:tcPr>'+String(c??'').split('\n').map(line=>'<w:p><w:pPr><w:spacing w:after="0"/></w:pPr>'+run(line, ri===0, b.size||22)+'</w:p>').join('')+'</w:tc>').join('')+'</w:tr>').join('')+'</w:tbl><w:p/>';
+    }
+    return '<w:p><w:pPr>'+(b.align?'<w:jc w:val="'+b.align+'"/>':'')+'<w:spacing w:after="'+(b.after??100)+'"/></w:pPr>'+run(b.text||'', b.bold, b.size)+'</w:p>';
+  }).join('');
+  const pg = landscape ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/>'
+                       : '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="1701" w:header="709" w:footer="709" w:gutter="0"/>';
+  const z = new JSZip();
+  z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr>'+pg+'</w:sectPr></w:body></w:document>');
+  return z.generateAsync({type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+function saveDocx(name, blocks, landscape){
+  if (DEMO) return upsell('Завантаження документів у Word');
+  docxBlob(blocks, landscape).then(b => saveFile(name, b)).catch(() => toast('Word зараз недоступний — збережіть версію для друку'));
+}
+
+/* ---------- інтерфейс: спільне ---------- */
+let tt;
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(()=>el.classList.remove('on'), 2600); }
+function openModal(html){ const m = $('modal'); m.innerHTML = '<div class="dlg">'+html+'</div>'; m.classList.add('open'); const f = m.querySelector('input,select,textarea,button'); if (f) f.focus(); }
+function closeModal(){ $('modal').classList.remove('open'); $('modal').innerHTML = ''; }
+let pendingYes = null;
+function ask(text, yesLabel, fn){
+  pendingYes = fn;
+  openModal('<h3 style="font-size:19px">Підтвердіть дію</h3><p style="margin:0">'+esc(text)+'</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Скасувати</button><button class="btn pri" data-a="yes">'+esc(yesLabel)+'</button></div>');
+}
+const tOpts = (sel, withEmpty) => (withEmpty?'<option value="">— не вказано —</option>':'')+S.teachers.slice().sort((a,b)=>a.name.localeCompare(b.name,'uk')).map(t=>'<option value="'+esc(t.id)+'"'+(t.id===sel?' selected':'')+'>'+esc(t.name)+'</option>').join('');
+
+const NAV = [['schedule','Розклад уроків'],['subs','Заміни'],['order','Наказ про заміни'],['hours','Облік годин'],['dirs','Довідники'],['data','Дані й резервна копія']];
+function renderNav(){
+  const n = pending(ui.subDate);
+  $('nav').innerHTML = '<div class="brand"><div class="logo"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14204A" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></div><div><b>Розклад+</b><small>'+esc(S.settings.school||'Назва закладу — у Довідниках')+'</small></div></div>'+
+    NAV.map(([v,l],i) => (i===4?'<div class="sep"></div>':'')+'<button class="nv'+(ui.view===v?' on':'')+'" data-a="view" data-v="'+v+'"'+(ui.view===v?' aria-current="page"':'')+'><span>'+l+'</span>'+(v==='subs'&&n?'<span class="badge" aria-label="очікують заміни">'+n+'</span>':'')+'</button>').join('')+
+    (undoStack.length ? '<button class="nv" data-a="undo" style="margin-top:10px;border:1px dashed #5A6AA8"><span>↶ Скасувати останню дію</span></button>' : '')+
+    '<div class="note">'+(canStore?'Дані зберігаються лише в цьому браузері. Робіть резервну копію в розділі «Дані».':'Увага: браузер не дозволяє зберігати дані. Збережіть резервну копію перед закриттям.')+'</div>';
+}
+function render(){
+  renderNav();
+  const v = {schedule:vSchedule, subs:vSubs, order:vOrder, hours:vHours, dirs:vDirs, data:vData}[ui.view] || vSchedule;
+  $('main').innerHTML = (DEMO ? '<div class="demo"><b class="tag">ДЕМО</b><span>Демоверсія: до '+DEMO_MAX+' класів, без завантаження документів.</span><button class="btn sm" data-a="upsell" style="margin-left:auto">Що в повній версії?</button></div>' : '') + (S.sample ? '<div class="card" style="padding:12px 16px;background:#FFF8EA;border-color:#F2D399;font-size:14px">Зараз відкрито <b>приклад даних</b>. Щоб почати зі своєю школою, відкрийте «Дані й резервна копія» → «Почати з чистого аркуша».</div>' : '') + v();
+}
+
+{
+/* ---------- розклад ---------- */
+window.vSchedule = function(){
+  const d = ui.day, date = addDays(ui.week, d), cf = conflicts(d), L = ui.level, CL = clsOf(L), cfn = CL.filter(c=>Object.keys(cf).some(k=>k.startsWith(c.id+'|'))).length;
+  let h = '<div class="top"><div><div class="sub">Тиждень з '+fmt(ui.week)+' до '+fmt(addDays(ui.week,4))+'</div><h1>Розклад уроків</h1></div>'+
+    '<div class="row"><button class="btn" data-a="imp-open">Вставити з Excel</button>'+(ui.mode==='classes'?'<button class="btn" data-a="copy-day">Копіювати день</button>':'')+'<button class="btn" data-a="sch-print">Друк</button><button class="btn" data-a="sch-html">Файл для друку</button><button class="btn pri" data-a="sch-docx">Розклад у Word</button></div></div>';
+  if (ui.mode==='classes') h += '<div class="tabs" role="tablist" aria-label="Рівень" style="align-self:flex-start">'+['p','s'].map(k=>'<button class="tab'+(L===k?' on':'')+'" role="tab" aria-selected="'+(L===k)+'" data-a="level" data-l="'+k+'">'+LV[k]+' · '+clsOf(k).length+'</button>').join('')+'</div>';
+  h += '<div class="row" style="justify-content:space-between"><div class="row">'+
+    (ui.mode==='classes' ? '<div class="tabs" role="tablist" aria-label="День тижня">'+DS.map((s,i)=>'<button class="tab'+(i===d?' on':'')+'" role="tab" aria-selected="'+(i===d)+'" data-a="day" data-d="'+i+'">'+s+'</button>').join('')+'</div>' : '')+
+    '<label class="fld" style="flex-direction:row;align-items:center;gap:8px">Тиждень <input class="inp" type="date" id="week" value="'+ui.week+'"></label></div>'+
+    '<div class="row"><label class="fld" style="flex-direction:row;align-items:center;gap:8px">Показати <select class="inp" id="mode"><option value="classes"'+(ui.mode==='classes'?' selected':'')+'>Усі класи</option><option value="teacher"'+(ui.mode==='teacher'?' selected':'')+'>За вчителем</option></select></label>'+
+    (ui.mode==='teacher' ? '<select class="inp" id="tsel" aria-label="Вчитель">'+tOpts(ui.tid||(S.teachers[0]||{}).id)+'</select>' : '')+'</div></div>';
+  if (ui.mode==='teacher') return h + teacherGrid();
+  if (!CL.length) return h + '<div class="card empty">У розділі «'+LV[L]+'» ще немає класів. Додайте їх у «Довідники» → «Класи».</div>';
+  h += '<div class="legend"><span><i style="background:#fff;border-color:#CBD2E6"></i>Урок</span><span><i style="background:var(--ambBg);border-color:var(--amb)"></i>Заміна на '+fmt(date)+'</span><span><i style="background:#E3ECFF;border-color:#6E8FF0"></i>Дистанційно</span><span><i style="background:var(--badBg);border-color:var(--bad)"></i>Накладка</span></div>';
+  if (cfn) h += '<div class="warn" role="alert">'+DAYS[d]+': знайдено накладки в '+cfn+' класах — наведіть на червону клітинку, щоб побачити причину.</div>';
+  h += '<div class="grid"><table><thead><tr><th scope="col">Урок</th>'+CL.map(c=>'<th scope="col">'+esc(clsLabel(c))+'</th>').join('')+'</tr></thead><tbody>';
+  periodsL(L).forEach(p => {
+    const b = bellL(L,p);
+    h += '<tr><td class="pn"><b>'+p+'</b><span>'+esc(b[0])+'–'+esc(b[1])+'</span></td>';
+    CL.forEach(c => {
+      const l = lesson(d,c.id,p), k = c.id+'|'+p;
+      if (!l) { h += '<td><button class="cell add" data-a="edit" data-c="'+c.id+'" data-p="'+p+'" aria-label="Додати урок: '+esc(clsLabel(c))+', '+p+' урок">+</button></td>'; return; }
+      const rec = S.subs.find(s=>s.date===date && s.period===p && s.classId===c.id);
+      const cls = cf[k] ? 'bad' : rec ? 'sub' : l.dist ? 'dist' : '';
+      const tag = cf[k] ? 'Накладка' : rec ? 'Заміна' : l.dist ? 'Дист.' : '';
+      h += '<td><button class="cell '+cls+'" data-a="edit" data-c="'+c.id+'" data-p="'+p+'"'+(cf[k]?' title="'+esc(cf[k].join('; '))+'"':'')+'><b>'+esc(l.subject)+'</b>'+esc(rec ? decision(rec) : tName(l.teacherId))+'<span class="rm"><span>'+esc(l.room||'')+'</span>'+(tag?'<span class="tg">'+tag+'</span>':'')+'</span></button></td>';
+    });
+    h += '</tr>';
+  });
+  return h + '</tbody></table></div><p class="muted" style="margin:0">Натисніть на клітинку, щоб додати чи змінити урок. Накладки (вчитель або кабінет у двох класах одночасно) перевіряються автоматично.</p>';
+};
+function teacherGrid(){
+  const t = ui.tid || (S.teachers[0]||{}).id; if (!t) return '<div class="card empty">Додайте вчителів у «Довідниках».</div>';
+  let n = 0, h = '<div class="grid"><table><thead><tr><th scope="col">Урок</th>'+DAYS.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>';
+  maxPeriods().forEach(p => {
+    h += '<tr><td class="pn"><b>'+p+'</b></td>';
+    for (let d=0; d<5; d++) {
+      const cf = conflicts(d), ls = sortCls().map(c=>({c, l:lesson(d,c.id,p)})).filter(x=>x.l && x.l.teacherId===t); n += ls.length;
+      h += '<td>'+(ls.length ? ls.map(x=>'<button class="cell '+(cf[x.c.id+'|'+p]?'bad':x.l.dist?'dist':'')+'" data-a="edit-d" data-d="'+d+'" data-c="'+x.c.id+'" data-p="'+p+'"><b>'+esc(clsLabel(x.c))+' · '+esc(x.l.subject)+'</b><span class="rm"><span>'+esc(bellC(x.c.id,p).join('–'))+'</span><span>'+esc(x.l.room||'')+'</span></span></button>').join('') : '<div class="cell" style="border-style:dashed;color:#AAB3CF">вільно</div>')+'</td>';
+    }
+    h += '</tr>';
+  });
+  return '<p class="muted" style="margin:0">'+esc(tName(t))+': <b>'+n+'</b> уроків на тиждень</p>' + h + '</tbody></table></div>';
+}
+window.editCell = function(d,c,p){
+  const l = lesson(d,c,p) || {subject:'',teacherId:'',room:'',dist:false};
+  const subjects = new Set(), rooms = new Set();
+  Object.values(S.schedule).forEach(day=>Object.values(day||{}).forEach(cl=>Object.values(cl||{}).forEach(x=>{ if(x){ subjects.add(x.subject); if(x.room) rooms.add(x.room);} })));
+  openModal('<h3 style="font-size:19px">'+esc(cName(c))+' · '+DAYS[d]+' · '+p+' урок <span class="muted">('+esc(bellC(c,p).join('–'))+')</span></h3>'+
+    '<form id="cellForm" data-d="'+d+'" data-c="'+esc(c)+'" data-p="'+p+'" style="display:flex;flex-direction:column;gap:12px">'+
+    '<label class="fld">Предмет<input class="inp" name="subject" list="subjL" required value="'+esc(l.subject)+'"></label><datalist id="subjL">'+[...subjects].map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>'+
+    '<label class="fld">Вчитель<select class="inp" name="teacherId">'+tOpts(l.teacherId,true)+'</select></label>'+
+    '<label class="fld">Кабінет<input class="inp" name="room" list="roomL" value="'+esc(l.room)+'"></label><datalist id="roomL">'+[...rooms].map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>'+
+    '<label style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" name="dist" style="width:20px;height:20px"'+(l.dist?' checked':'')+'> Дистанційний урок</label>'+
+    '<label style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" name="all" style="width:20px;height:20px"> Застосувати до цього уроку на всі дні тижня</label>'+
+    '<div class="row" style="justify-content:space-between">'+(lesson(d,c,p)?'<button type="button" class="btn danger" data-a="cell-del">Видалити урок</button>':'<span></span>')+
+    '<div class="row"><button type="button" class="btn" data-a="close">Скасувати</button><button class="btn pri" type="submit">Зберегти</button></div></div></form>');
+};
+function weekBlocks(){
+  const L = ui.level, CL = clsOf(L);
+  const blocks = [{text:S.settings.school||'', bold:true, align:'center', after:0},{text:LV[L]+'. Розклад уроків на тиждень '+fmt(ui.week)+' – '+fmt(addDays(ui.week,4)), bold:true, align:'center', after:200}];
+  for (let d=0; d<5; d++) {
+    blocks.push({text:DAYS[d], bold:true, after:60});
+    blocks.push({size:18, table:[['Урок'].concat(CL.map(clsLabel))].concat(periodsL(L).map(p=>[p+'\n'+bellL(L,p).join('–')].concat(CL.map(c=>{ const l=lesson(d,c.id,p); return l ? l.subject+'\n'+tName(l.teacherId)+(l.room?'\n'+l.room:'')+(l.dist?'\n(дист.)':'') : ''; }))))});
+  }
+  return blocks;
+}
+function weekHTML(){
+  const L = ui.level, CL = clsOf(L);
+  let h = '<p style="text-align:center;font-weight:bold;margin:0">'+esc(S.settings.school||'')+'</p><p style="text-align:center;font-weight:bold">'+LV[L]+'. Розклад уроків на тиждень '+fmt(ui.week)+' – '+fmt(addDays(ui.week,4))+'</p>';
+  for (let d=0; d<5; d++) {
+    h += '<h2>'+DAYS[d]+'</h2><table><tr><th>Урок</th>'+CL.map(c=>'<th>'+esc(clsLabel(c))+'</th>').join('')+'</tr>';
+    periodsL(L).forEach(p => { h += '<tr><td>'+p+'<br><small>'+esc(bellL(L,p).join('–'))+'</small></td>'+CL.map(c=>{ const l=lesson(d,c.id,p); return '<td>'+(l?esc(l.subject)+'<br><small>'+esc(tName(l.teacherId))+(l.room?', '+esc(l.room):'')+(l.dist?' (дист.)':'')+'</small>':'')+'</td>'; }).join('')+'</tr>'; });
+    h += '</table>';
+  }
+  return h;
+}
+window.schAct = function(a){
+  if (a==='sch-docx') saveDocx('Розклад '+(ui.level==='p'?'1-4':'5-12')+' класи '+fmt(ui.week)+'.docx', weekBlocks(), true);
+  if (a==='sch-html') saveFile('Розклад '+(ui.level==='p'?'1-4':'5-12')+' класи '+fmt(ui.week)+'.html', htmlDoc('Розклад уроків', weekHTML()));
+  if (a==='sch-print') doPrint(weekHTML());
+};
+
+/* ---------- заміни ---------- */
+window.vSubs = function(){
+  const date = ui.subDate, d = wd(date), list = lessonsToCover(date), left = list.filter(x=>!x.rec).length;
+  let h = '<div class="top"><div><div class="sub">'+(d>=0?DAYS[d]+', ':'')+fmt(date)+'</div><h1>Заміни уроків</h1></div>'+
+    '<div class="row"><label class="fld" style="flex-direction:row;align-items:center;gap:8px">Дата <input class="inp" type="date" id="subdate" value="'+date+'"></label><button class="btn" data-a="day-sheet"'+(S.subs.some(s=>s.date===date)?'':' disabled')+'>Заміни на день</button><button class="btn pri" data-a="view" data-v="order">Сформувати наказ</button></div></div>';
+  h += '<div class="cols"><div class="colL"><form class="card" id="absForm" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:18px">Позначити відсутнього</h2>'+
+    '<label class="fld">Вчитель<select class="inp" name="t" required>'+tOpts('',true)+'</select></label>'+
+    '<div class="row"><label class="fld" style="flex:1 1 120px">З<input class="inp" type="date" name="from" value="'+date+'" required></label><label class="fld" style="flex:1 1 120px">По<input class="inp" type="date" name="to" value="'+date+'" required></label></div>'+
+    '<label class="fld">Причина<select class="inp" name="reason"><option>Лікарняний</option><option>Відрядження</option><option>Курси підвищення кваліфікації</option><option>Відпустка</option><option>Догляд за дитиною</option><option>Інша причина</option></select></label>'+
+    '<button class="btn pri" type="submit">Додати відсутність</button></form>';
+  const abs = S.absences.filter(a=>a.to>=addDays(date,-30)).sort((a,b)=>a.from.localeCompare(b.from));
+  h += '<div class="card"><h2 style="font-size:18px;margin-bottom:6px">Відсутності</h2>'+(abs.length?abs.map(a=>'<div class="absItem"><span><b>'+esc(tName(a.teacherId))+'</b><br><span class="muted">'+fmt(a.from)+(a.to!==a.from?' – '+fmt(a.to):'')+' · '+esc(a.reason)+'</span></span><button class="btn sm danger" data-a="abs-del" data-id="'+a.id+'" aria-label="Видалити відсутність">Видалити</button></div>').join(''):'<p class="muted" style="margin:0">Немає записів.</p>')+'</div></div>';
+  h += '<div class="colR">';
+  if (d<0) h += '<div class="card empty">Це вихідний день. Оберіть робочу дату.</div>';
+  else if (!list.length) h += '<div class="card empty">На '+fmt(date)+' замін не потрібно. Якщо хтось відсутній — позначте його ліворуч.</div>';
+  else {
+    h += '<p class="muted" style="margin:0">Уроків до заміни: <b>'+list.length+'</b> · призначено: <b style="color:var(--ok)">'+(list.length-left)+'</b> · очікують: <b style="color:#8A5200">'+left+'</b></p>';
+    list.forEach(x => {
+      const head = '<div class="row" style="justify-content:space-between"><div class="row" style="gap:14px"><div class="lsn'+(x.rec?' ok':'')+'">'+x.p+'</div><div><b style="font-size:15px">'+esc(clsLabel(x.c))+' · '+esc(x.l.subject)+'</b><div class="muted">'+esc(bellC(x.c.id,x.p).join('–'))+(x.l.room?' · '+esc(x.l.room):'')+' · замість '+esc(tName(x.abs.teacherId))+'</div></div></div>';
+      if (x.rec) { h += '<div class="card">'+head+'<div class="row"><span class="muted">'+(x.rec.type==='sub'?'Заміняє':'Рішення')+'</span><b>'+esc(decision(x.rec))+'</b><span class="pill ok">Призначено</span>'+(x.rec.type==='sub'?'<button class="btn sm" data-a="copy-msg" data-id="'+x.rec.id+'">Скопіювати повідомлення</button>':'')+'<button class="btn sm" data-a="sub-del" data-id="'+x.rec.id+'">Скасувати</button></div></div></div>'; return; }
+      const k = date+'|'+x.c.id+'|'+x.p, cands = candidates(date,x.c.id,x.p,x.l.subject), shown = ui.more[k] ? cands : cands.slice(0,4);
+      const others = sortCls().filter(c=>c.id!==x.c.id && lvl(c)===lvl(x.c) && lesson(d,c.id,x.p));
+      h += '<div class="card" style="border:2px solid var(--blue);display:flex;flex-direction:column;gap:12px">'+head+'<span class="pill wait">Потрібна заміна</span></div>'+
+        (cands.length ? '<div class="muted">Вільні цим уроком — спершу ті, хто веде цей предмет і має найменше замін цього місяця:</div>'+shown.map(c=>'<div class="cand"><div class="av">'+esc(ini(c.t.name))+'</div><div class="nm"><b>'+esc(c.t.name)+'</b><span>'+esc(c.t.subjects||'')+'</span></div>'+(c.match?'<span class="match">Той самий предмет</span>':'')+'<span class="muted" style="min-width:120px">Замін цього місяця: <b>'+c.n+'</b></span><button class="btn sm pri" data-a="assign" data-k="'+esc(k)+'" data-t="'+esc(c.t.id)+'">Призначити</button></div>').join('')+
+          (cands.length>4 && !ui.more[k] ? '<button class="btn sm ghost" data-a="more" data-k="'+esc(k)+'">Показати всіх вільних ('+cands.length+')</button>' : '')
+        : '<div class="warn">Цим уроком немає жодного вільного вчителя. Оберіть інше рішення нижче.</div>')+
+        '<div class="row">'+(others.length?'<select class="inp" id="m_'+esc(k)+'" aria-label="Клас для обʼєднання">'+others.map(c=>'<option value="'+c.id+'">'+esc(clsLabel(c))+' — '+esc(lesson(d,c.id,x.p).subject)+'</option>').join('')+'</select><button class="btn sm" data-a="merge" data-k="'+esc(k)+'">Обʼєднати з класом</button>':'')+
+        '<button class="btn sm" data-a="other" data-k="'+esc(k)+'">Інше рішення</button></div></div>';
+    });
+  }
+  return h + '</div></div>';
+};
+const roomOf = s => { const l = lesson(wd(s.date), s.classId, s.period); return l && l.room ? l.room : ''; };
+function subMsg(s){
+  const r = roomOf(s);
+  return tName(s.subId)+', '+DAYS[wd(s.date)].toLowerCase()+' '+fmt(s.date)+', '+s.period+' урок ('+bellC(s.classId,s.period).join('–')+'), '+cName(s.classId)+', '+s.subject+(r?', '+r:'')+(' — заміна замість '+tName(s.absentId)+'.').replace(/\.\.$/,'.');
+}
+function dayRows(date){
+  const rs = S.subs.filter(s=>s.date===date).map(s=>({s, sp:span(s.classId,s.period)}));
+  const who = x => x.s.type==='sub' ? tName(x.s.subId) : 'Інші рішення';
+  return rs.sort((a,b) => (a.s.type==='sub')===(b.s.type==='sub') ? who(a).localeCompare(who(b),'uk') || a.sp[0]-b.sp[0] : (a.s.type==='sub' ? -1 : 1)).map(x=>({...x, who:who(x)}));
+}
+const dsTitle = date => 'Заміни на '+fmt(date)+(wd(date)>=0?' ('+DAYS[wd(date)].toLowerCase()+')':'');
+function daySheetText(date){
+  let last = '', out = dsTitle(date)+'\n';
+  dayRows(date).forEach(x => { if (x.who!==last) { out += '\n'+x.who+':\n'; last = x.who; }
+    const r = roomOf(x.s); out += '• '+x.s.period+' урок ('+bellC(x.s.classId,x.s.period).join('–')+') — '+cName(x.s.classId)+', '+x.s.subject+(r?', '+r:'')+' (замість '+tName(x.s.absentId)+')'+(x.s.type!=='sub'?': '+decision(x.s):'')+'\n'; });
+  return out.trim();
+}
+const dsTable = date => { let last = ''; return dayRows(date).map(x => { const row = [x.who!==last ? x.who : '', x.s.period+'\n'+bellC(x.s.classId,x.s.period).join('–'), cName(x.s.classId), x.s.subject, roomOf(x.s), tName(x.s.absentId)+(x.s.type!=='sub'?'\n'+decision(x.s):'')]; last = x.who; return row; }); };
+const DSH = ['Хто заміняє','Урок','Клас','Предмет','Кабінет','Замість кого'];
+const daySheetHTML = date => '<p style="text-align:center;font-weight:bold;margin:0">'+esc(S.settings.school||'')+'</p><p style="text-align:center;font-weight:bold;font-size:16pt">'+esc(dsTitle(date))+'</p><table><tr>'+DSH.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+dsTable(date).map(r=>'<tr>'+r.map((c,i)=>'<td>'+(i===0?'<b>'+esc(c)+'</b>':esc(c).replace(/\n/g,'<br>'))+'</td>').join('')+'</tr>').join('')+'</table>';
+const daySheetBlocks = date => [{text:S.settings.school||'', bold:true, align:'center', after:0},{text:dsTitle(date), bold:true, align:'center', size:30, after:200},{table:[DSH].concat(dsTable(date))}];
+function daySheetModal(date){
+  if (!S.subs.some(s=>s.date===date)) { toast('На цей день ще немає призначених замін'); return; }
+  openModal('<h3 style="font-size:19px">'+esc(dsTitle(date))+'</h3><p class="muted" style="margin:0">Аркуш для дошки в учительській або повідомлення в групу вчителів.</p><div class="paper" style="padding:16px;font-size:14px;box-shadow:none;border:1px solid var(--line)">'+daySheetHTML(date)+'</div>'+
+    '<div class="row"><button class="btn pri" data-a="ds-copy">Скопіювати текст для групи</button><button class="btn" data-a="ds-docx">Word</button><button class="btn" data-a="ds-html">Файл для друку</button><button class="btn" data-a="ds-print">Друк</button><button class="btn" data-a="close" style="margin-left:auto">Закрити</button></div>');
+  document.querySelector('#modal .dlg').style.width = 'min(760px,100%)';
+}
+window.copyDayModal = function(){
+  const d = ui.day, L = ui.level;
+  openModal('<h3 style="font-size:19px">Копіювати день</h3><form id="copyForm" data-d="'+d+'" data-l="'+L+'" style="display:flex;flex-direction:column;gap:12px"><p style="margin:0">Скопіювати розклад <b>'+DAYS[d].toLowerCase()+'</b> ('+LV[L]+') на:</p>'+
+    DAYS.map((n,i)=>i===d?'':'<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" name="to" value="'+i+'" style="width:20px;height:20px"> '+n+'</label>').join('')+
+    '<p class="muted" style="margin:0">Розклад обраних днів для цих класів буде замінено. Якщо помилились — «Скасувати останню дію» в меню.</p><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Скасувати</button><button class="btn pri" type="submit">Копіювати</button></div></form>');
+};
+const keyParts = k => { const [date,c,p] = k.split('|'); return {date, c, p:+p}; };
+function recFor(k, extra){
+  const {date,c,p} = keyParts(k), l = lesson(wd(date),c,p), a = S.absences.find(x=>x.teacherId===l.teacherId && x.from<=date && date<=x.to);
+  return Object.assign({id:uid(), date, period:p, classId:c, subject:l.subject, absentId:l.teacherId, reason:a?a.reason:''}, extra);
+}
+window.subAct = function(a, el){
+  const k = el.dataset.k;
+  if (a==='assign') { S.subs.push(recFor(k,{type:'sub', subId:el.dataset.t})); save(); render(); toast('Заміну призначено: '+tName(el.dataset.t)); }
+  if (a==='merge') { const sel = document.getElementById('m_'+k); if (!sel) return; S.subs.push(recFor(k,{type:'merge', mergeWith:sel.value})); save(); render(); toast('Класи обʼєднано'); }
+  if (a==='more') { ui.more[k] = true; render(); }
+  if (a==='other') openModal('<h3 style="font-size:19px">Інше рішення</h3><form id="otherForm" data-k="'+esc(k)+'" style="display:flex;flex-direction:column;gap:12px"><label class="fld">Що робимо з уроком<textarea class="inp" name="note" required placeholder="Наприклад: урок перенесено на 12.12, 7 урок"></textarea></label><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Скасувати</button><button class="btn pri" type="submit">Зберегти</button></div></form>');
+  if (a==='copy-msg') { const r = S.subs.find(x=>x.id===el.dataset.id); if (r) copyText(subMsg(r)); }
+  if (a==='day-sheet') daySheetModal(ui.subDate);
+  if (a==='ds-copy') copyText(daySheetText(ui.subDate));
+  if (a==='ds-docx') saveDocx('Заміни на '+fmt(ui.subDate)+'.docx', daySheetBlocks(ui.subDate));
+  if (a==='ds-html') saveFile('Заміни на '+fmt(ui.subDate)+'.html', htmlDoc('Заміни на '+fmt(ui.subDate), daySheetHTML(ui.subDate)));
+  if (a==='ds-print') doPrint(daySheetHTML(ui.subDate));
+  if (a==='sub-del') { S.subs = S.subs.filter(s=>s.id!==el.dataset.id); save(); render(); toast('Призначення скасовано'); }
+  if (a==='abs-del') { const ab = S.absences.find(x=>x.id===el.dataset.id); if (!ab) return;
+    ask('Видалити відсутність «'+tName(ab.teacherId)+'» ('+fmt(ab.from)+' – '+fmt(ab.to)+')? Уже призначені заміни залишаться в обліку.', 'Видалити', ()=>{ S.absences = S.absences.filter(x=>x.id!==ab.id); save(); render(); }); }
+};
+}
+
+{
+/* ---------- наказ ---------- */
+function orderModel(){
+  const from = ui.ofrom, to = ui.oto < ui.ofrom ? ui.ofrom : ui.oto;
+  const rows = S.subs.filter(s=>s.date>=from && s.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||a.period-b.period||cName(a.classId).localeCompare(cName(b.classId),'uk'));
+  const absMap = {}; rows.forEach(r => { const key = r.absentId+'|'+(r.reason||''); absMap[key] = {t:tName(r.absentId), reason:(r.reason||'').toLowerCase()}; });
+  const abs = Object.values(absMap);
+  const subsT = [...new Set(rows.filter(r=>r.type==='sub').map(r=>tName(r.subId)))];
+  const no = ui.ono != null ? ui.ono : String(S.settings.orderNo||'');
+  return {from, to, rows, abs, subsT, s:S.settings, no};
+}
+const period = m => m.from===m.to ? fmt(m.from) : 'з '+fmt(m.from)+' по '+fmt(m.to);
+const intro = m => 'У зв’язку з відсутністю на роботі '+(m.abs.length>1?'вчителів ':'вчителя ')+m.abs.map(a=>a.t+(a.reason?' ('+a.reason+')':'')).join(', ')+' та з метою забезпечення виконання навчального плану';
+const orderRows = m => m.rows.map(r=>[fmt(r.date), String(r.period), cName(r.classId), r.subject, tName(r.absentId), decision(r)]);
+function orderHTML(m){
+  const s = m.s, ph = (v,p) => v ? esc(v) : '<span style="color:#9A6B00">'+p+'</span>';
+  return '<p style="text-align:center;font-weight:bold;text-transform:uppercase;margin:0">'+ph(s.school,'[Назва закладу освіти]')+'</p>'+
+    '<p style="text-align:center;font-weight:bold;font-size:17px;margin:14px 0 8px">НАКАЗ</p>'+
+    '<p style="display:flex;justify-content:space-between;gap:10px;margin:0">'+'<span>'+fmt(ui.odate)+'</span><span>'+ph(s.city,'[населений пункт]')+'</span><span>№ '+ph(m.no,'___')+'</span></p>'+
+    '<p style="font-weight:bold;margin:16px 0 8px">Про заміну уроків</p>'+
+    '<p style="margin:0 0 8px;text-indent:1.25cm">'+esc(intro(m))+',</p><p style="font-weight:bold;margin:0 0 6px">НАКАЗУЮ:</p>'+
+    '<p style="margin:0 0 8px">1. Здійснити заміну уроків '+period(m)+' згідно з таблицею:</p>'+
+    '<table><tr><th>Дата</th><th>Урок</th><th>Клас</th><th>Предмет</th><th>Відсутній</th><th>Заміна</th></tr>'+orderRows(m).map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table>'+
+    '<p style="margin:10px 0 6px">2. Бухгалтерії провести оплату годин заміни відповідно до табеля обліку робочого часу.</p>'+
+    '<p style="margin:0 0 6px">3. Контроль за виконанням наказу покласти на заступника директора '+ph(s.deputy,'[ПІБ]')+'.</p>'+
+    '<p style="display:flex;justify-content:space-between;margin:26px 0 14px"><span>Директор</span><span>'+ph(s.director,'[ПІБ]')+'</span></p>'+
+    '<p style="margin:0">З наказом ознайомлені:</p>'+m.subsT.map(t=>'<p style="margin:4px 0">'+esc(t)+' ____________</p>').join('');
+}
+function orderBlocks(m){
+  const s = m.s;
+  return [{text:s.school||'[Назва закладу освіти]', bold:true, align:'center', after:200},{text:'НАКАЗ', bold:true, align:'center', size:30, after:120},
+    {text:fmt(ui.odate)+'                    '+(s.city||'[населений пункт]')+'                    № '+(m.no||'___'), after:240},
+    {text:'Про заміну уроків', bold:true, after:200},{text:'        '+intro(m)+',', align:'both'},{text:'НАКАЗУЮ:', bold:true},
+    {text:'1. Здійснити заміну уроків '+period(m)+' згідно з таблицею:'},
+    {table:[['Дата','Урок','Клас','Предмет','Відсутній','Заміна']].concat(orderRows(m))},
+    {text:'2. Бухгалтерії провести оплату годин заміни відповідно до табеля обліку робочого часу.', align:'both'},
+    {text:'3. Контроль за виконанням наказу покласти на заступника директора '+(s.deputy||'[ПІБ]')+'.', align:'both', after:400},
+    {text:'Директор                                                            '+(s.director||'[ПІБ]'), after:300},
+    {text:'З наказом ознайомлені:'}].concat(m.subsT.map(t=>({text:t+'  ____________', after:60})));
+}
+window.vOrder = function(){
+  const m = orderModel();
+  let h = '<div class="top"><div><div class="sub">Наказ складається автоматично з призначених замін</div><h1>Наказ про заміну уроків</h1></div>'+
+    '<div class="row"><button class="btn" data-a="o-print">Друк</button><button class="btn" data-a="o-html">Файл для друку</button><button class="btn pri" data-a="o-docx"'+(m.rows.length?'':' disabled')+'>Завантажити Word</button></div></div>';
+  h += '<div class="card row" style="align-items:flex-end"><label class="fld">Заміни з<input class="inp" type="date" id="ofrom" value="'+ui.ofrom+'"></label><label class="fld">по<input class="inp" type="date" id="oto" value="'+ui.oto+'"></label><label class="fld">Дата наказу<input class="inp" type="date" id="odate" value="'+ui.odate+'"></label><label class="fld">Номер наказу<input class="inp" id="ono" style="width:110px" value="'+esc(m.no)+'"></label></div>';
+  const dup = m.no && S.orders.find(o=>o.no===m.no && (o.from!==m.from || o.to!==m.to));
+  if (dup) h += '<div class="warn">Номер '+esc(m.no)+' уже є в журналі (заміни '+esc(period(dup))+'). Змініть номер, щоб не було двох однакових наказів.</div>';
+  if (!m.rows.length) return h + '<div class="card empty">За обраний період немає призначених замін. Призначте їх у розділі «Заміни» або змініть дати.</div>';
+  if (!S.settings.school || !S.settings.director) h += '<p class="muted" style="margin:0">Назву закладу, населений пункт і ПІБ керівників заповніть у «Довідники» → «Заклад» — вони підставляться в наказ.</p>';
+  return h + '<div style="background:#E4E8F4;border-radius:16px;padding:clamp(10px,2vw,22px);overflow-x:auto"><div class="paper">'+orderHTML(m)+'</div></div>' + journalHTML();
+};
+function journalHTML(){
+  const list = S.orders.slice().sort((a,b)=>(b.date.localeCompare(a.date)) || String(b.no).localeCompare(String(a.no),'uk',{numeric:true}));
+  return '<div class="card" style="overflow-x:auto"><h2 style="font-size:18px;margin-bottom:6px">Журнал наказів про заміни</h2>'+(list.length ?
+    '<table class="tbl stack"><thead><tr><th>№</th><th>Дата наказу</th><th>Заміни</th><th class="num">Уроків</th><th></th></tr></thead><tbody>'+list.map(o=>'<tr><td><b>'+esc(o.no)+'</b></td><td>'+fmt(o.date)+'</td><td>'+esc(period(o))+'</td><td class="num">'+o.count+'</td><td class="num"><button class="btn sm" data-a="o-open" data-id="'+o.id+'">Відкрити</button> <button class="btn sm danger" data-a="o-del" data-id="'+o.id+'">Видалити</button></td></tr>').join('')+'</tbody></table>'
+    : '<p class="muted" style="margin:0">Наказ потрапляє сюди, щойно ви його завантажите чи надрукуєте. Номер наступного наказу програма збільшує сама.</p>')+'</div>';
+}
+function registerOrder(m){
+  const no = String(m.no||'').trim(); if (!no) return;
+  const ex = S.orders.find(o=>o.no===no);
+  if (ex) Object.assign(ex, {date:ui.odate, from:m.from, to:m.to, count:m.rows.length});
+  else {
+    S.orders.push({id:uid(), no, date:ui.odate, from:m.from, to:m.to, count:m.rows.length});
+    if (/^\d+$/.test(no) && +no >= (+S.settings.orderNo||0)) S.settings.orderNo = String(+no+1);
+  }
+  ui.ono = no; save(); render();
+}
+window.orderAct = function(a, el){
+  const m = orderModel(), name = 'Наказ про заміну уроків '+fmt(m.from)+(m.to!==m.from?' - '+fmt(m.to):'');
+  if (a==='o-open') { const o = S.orders.find(x=>x.id===el.dataset.id); if (!o) return; ui.ofrom = o.from; ui.oto = o.to; ui.odate = o.date; ui.ono = o.no; return render(); }
+  if (a==='o-del') { const o = S.orders.find(x=>x.id===el.dataset.id); if (!o) return; return ask('Видалити наказ № '+o.no+' з журналу? Сам документ на комп’ютері залишиться.', 'Видалити', ()=>{ S.orders = S.orders.filter(x=>x.id!==o.id); ui.ono = null; save(); render(); }); }
+  if (!m.rows.length) { toast('Немає замін за цей період'); return; }
+  registerOrder(m);
+  if (a==='o-docx') saveDocx(name+'.docx', orderBlocks(m));
+  if (a==='o-html') saveFile(name+'.html', htmlDoc(name, orderHTML(m)));
+  if (a==='o-print') doPrint(orderHTML(m));
+};
+
+/* ---------- облік годин ---------- */
+function hoursModel(){
+  const mo = ui.month, rs = S.subs.filter(s=>s.date.slice(0,7)===mo);
+  const per = {}; rs.filter(r=>r.type==='sub').forEach(r => { per[r.subId] = (per[r.subId]||0)+1; });
+  const miss = {}; rs.forEach(r => { miss[r.absentId] = (miss[r.absentId]||0)+1; });
+  const list = Object.entries(per).map(([t,n])=>({t, name:tName(t), n})).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'uk'));
+  return {mo, rs:rs.sort((a,b)=>a.date.localeCompare(b.date)||a.period-b.period), list, miss, total:list.reduce((s,x)=>s+x.n,0), merges:rs.filter(r=>r.type==='merge').length};
+}
+const moName = mo => { const [y,m] = mo.split('-'); return MONTHS[+m-1]+' '+y; };
+function hoursHTML(h){
+  return '<p style="text-align:center;font-weight:bold;margin:0">'+esc(S.settings.school||'')+'</p><p style="text-align:center;font-weight:bold">Табель обліку годин заміни за '+moName(h.mo)+'</p>'+
+    '<table><tr><th>№</th><th>Вчитель</th><th>Годин заміни</th></tr>'+h.list.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+x.n+'</td></tr>').join('')+'<tr><td></td><td><b>Разом</b></td><td><b>'+h.total+'</b></td></tr></table>'+
+    '<h2>Перелік замін</h2><table><tr><th>Дата</th><th>Урок</th><th>Клас</th><th>Предмет</th><th>Відсутній</th><th>Заміна</th></tr>'+h.rs.map(r=>'<tr><td>'+fmt(r.date)+'</td><td>'+r.period+'</td><td>'+esc(cName(r.classId))+'</td><td>'+esc(r.subject)+'</td><td>'+esc(tName(r.absentId))+'</td><td>'+esc(decision(r))+'</td></tr>').join('')+'</table>'+
+    '<p style="margin-top:30px">Заступник директора ____________ '+esc(S.settings.deputy||'')+'</p>';
+}
+window.vHours = function(){
+  const h = hoursModel(), max = Math.max(1, ...h.list.map(x=>x.n));
+  let out = '<div class="top"><div><div class="sub">Для табеля й оплати</div><h1>Облік годин заміни</h1></div><div class="row"><label class="fld" style="flex-direction:row;align-items:center;gap:8px">Місяць <input class="inp" type="month" id="hmonth" value="'+h.mo+'"></label><button class="btn" data-a="h-print">Друк</button><button class="btn" data-a="h-csv">Таблиця для Excel</button><button class="btn pri" data-a="h-docx">Табель у Word</button></div></div>';
+  out += '<div class="stat"><div><span>Годин заміни</span><b>'+h.total+'</b></div><div><span>Вчителів заміняли</span><b>'+h.list.length+'</b></div><div><span>Обʼєднань класів</span><b>'+h.merges+'</b></div><div><span>Усього рішень</span><b>'+h.rs.length+'</b></div></div>';
+  if (!h.rs.length) return out + '<div class="card empty">За '+moName(h.mo)+' замін ще немає.</div>';
+  out += '<div class="cols"><div class="card" style="flex:1 1 320px"><h2 style="font-size:18px;margin-bottom:6px">Хто заміняв</h2><table class="tbl"><thead><tr><th>Вчитель</th><th class="num">Годин</th></tr></thead><tbody>'+
+    h.list.map(x=>'<tr><td>'+esc(x.name)+'<div class="bar"><i style="width:'+Math.round(x.n/max*100)+'%"></i></div></td><td class="num"><b>'+x.n+'</b></td></tr>').join('')+'</tbody></table></div>'+
+    '<div class="card" style="flex:1 1 260px"><h2 style="font-size:18px;margin-bottom:6px">Кого заміняли</h2><table class="tbl"><thead><tr><th>Вчитель</th><th class="num">Уроків</th></tr></thead><tbody>'+
+    Object.entries(h.miss).sort((a,b)=>b[1]-a[1]).map(([t,n])=>'<tr><td>'+esc(tName(t))+'</td><td class="num">'+n+'</td></tr>').join('')+'</tbody></table></div></div>';
+  out += '<div class="card" style="overflow-x:auto"><h2 style="font-size:18px;margin-bottom:6px">Усі заміни за '+moName(h.mo)+'</h2><table class="tbl stack"><thead><tr><th>Дата</th><th>Урок</th><th>Клас</th><th>Предмет</th><th>Відсутній</th><th>Заміна</th></tr></thead><tbody>'+
+    h.rs.map(r=>'<tr><td style="white-space:nowrap">'+fmt(r.date)+'</td><td>'+r.period+'</td><td>'+esc(cName(r.classId))+'</td><td>'+esc(r.subject)+'</td><td>'+esc(tName(r.absentId))+'</td><td>'+esc(decision(r))+'</td></tr>').join('')+'</tbody></table></div>';
+  return out;
+};
+window.hoursAct = function(a){
+  const h = hoursModel(), name = 'Табель замін '+moName(h.mo);
+  if (!h.rs.length) { toast('За цей місяць замін немає'); return; }
+  if (a==='h-print') doPrint(hoursHTML(h));
+  if (a==='h-csv') { const q = v => '"'+String(v).replace(/"/g,'""')+'"';
+    const lines = [['Вчитель','Годин заміни']].concat(h.list.map(x=>[x.name,x.n]), [['Разом',h.total]], [[]], [['Дата','Урок','Клас','Предмет','Відсутній','Заміна']], h.rs.map(r=>[fmt(r.date),r.period,cName(r.classId),r.subject,tName(r.absentId),decision(r)]));
+    saveFile(name+'.csv', '﻿'+lines.map(r=>r.map(q).join(';')).join('\r\n')); }
+  if (a==='h-docx') saveDocx(name+'.docx', [{text:S.settings.school||'', bold:true, align:'center', after:0},{text:'Табель обліку годин заміни за '+moName(h.mo), bold:true, align:'center', after:200},
+    {table:[['№','Вчитель','Годин заміни']].concat(h.list.map((x,i)=>[String(i+1),x.name,String(x.n)]), [['','Разом',String(h.total)]])},
+    {text:'Перелік замін', bold:true},{table:[['Дата','Урок','Клас','Предмет','Відсутній','Заміна']].concat(h.rs.map(r=>[fmt(r.date),String(r.period),cName(r.classId),r.subject,tName(r.absentId),decision(r)])), size:20},
+    {text:'Заступник директора  ____________  '+(S.settings.deputy||''), after:0}]);
+};
+}
+
+{
+/* ---------- вставлення з Excel ---------- */
+const DAYRX = [/^пн|^понед/i, /^вт|^вівт/i, /^ср|^серед/i, /^чт|^четв/i, /^пт|^п.?ятн|^пятн/i];
+const dayOf = t => { t = String(t||'').trim(); for (let i=0; i<5; i++) if (DAYRX[i].test(t)) return i; return -1; };
+const clsParse = t => { const m = String(t||'').trim().match(/^(\d{1,2})\s*[-–— ]?\s*([А-ЯҐЄІЇа-яґєії])?\s*(клас)?$/); if (!m) return null; const g = +m[1]; return g>=1 && g<=12 ? {grade:g, letter:(m[2]||'').toUpperCase()} : null; };
+const cap = w => w ? w[0].toUpperCase()+w.slice(1) : w;
+function parseDelim(t, dl){
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i=0; i<t.length; i++) { const ch = t[i];
+    if (q) { if (ch==='"') { if (t[i+1]==='"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch==='"' && cell==='') q = true;
+    else if (ch===dl) { row.push(cell); cell = ''; }
+    else if (ch==='\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (ch!=='\r') cell += ch; }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+const INI = /([А-ЯҐЄІЇA-Z])\.\s*([А-ЯҐЄІЇA-Z])\.?/;
+window.shortName = function(raw){
+  const t = String(raw||'').replace(/\s+/g,' ').trim(); if (!t) return '';
+  const parts = t.split(' ');
+  if (parts.length>=3 && parts[1].length>2 && parts[2].length>2 && !INI.test(t)) return cap(parts[0])+' '+parts[1][0].toUpperCase()+'. '+parts[2][0].toUpperCase()+'.';
+  const ini = t.match(INI), sur = t.replace(INI,'').trim();
+  if (ini && sur) return cap(sur)+' '+ini[1]+'. '+ini[2]+'.';
+  return t;
+};
+window.findTeacher = function(raw){
+  const sn = shortName(raw); if (!sn) return null;
+  const sur = sn.split(' ')[0].toLowerCase(), ini = (sn.match(/([А-ЯҐЄІЇA-Z])\./)||[])[1];
+  const c = S.teachers.filter(t => t.name.split(' ')[0].toLowerCase()===sur);
+  if (c.length>1 && ini) { const x = c.find(t => (t.name.match(/([А-ЯҐЄІЇA-Z])\./)||[])[1]===ini); if (x) return x; }
+  return c[0] || null;
+};
+const ROOMRX = /^(каб\.?|кабінет|ауд\.?)\s*\S+|^\d{1,3}[а-яa-z]?$|спортзал|спорт\.?\s*зал|майстерн|актов|бібліотек/i;
+function parseCell(txt){
+  let t = String(txt||'').trim(); if (!t || /^[-—–]+$/.test(t)) return null;
+  const dist = /дист/i.test(t); t = t.replace(/\(?\s*дист[а-яіїє.]*\s*\)?/ig,'').trim();
+  const parts = t.split(/\n|\/|;|\||,/).map(x=>x.trim()).filter(Boolean);
+  let subject = parts.shift()||'', teacher = '', room = '';
+  parts.forEach(p => { if (!room && ROOMRX.test(p)) room = p; else if (!teacher) teacher = p; else if (!room) room = p; });
+  if (!teacher) { const w = subject.split(' ');
+    for (let i=1; i<w.length; i++) { if (S.teachers.some(x => x.name.split(' ')[0].toLowerCase()===w[i].toLowerCase())) {
+      let rest = w.slice(i); const rm = rest.length>1 && /^\d{1,3}[а-яa-z]?$/i.test(rest[rest.length-1]) ? rest.pop() : '';
+      subject = w.slice(0,i).join(' '); teacher = rest.join(' '); if (rm && !room) room = rm; break; } } }
+  if (room && /^\d/.test(room)) room = 'каб. '+room;
+  return subject ? {subject:cap(subject), teacher, room, dist} : null;
+}
+function parseGrid(text, defDay){
+  const dl = text.includes('\t') ? '\t' : (text.includes(';') ? ';' : '\t');
+  const rows = parseDelim(text, dl);
+  let hi = -1, cols = null;
+  for (let i=0; i<rows.length; i++) { const cs = rows[i].map(clsParse); if (cs.filter(Boolean).length>=2 || cs.some(c=>c && c.letter)) { hi = i; cols = cs; break; } }
+  if (hi<0) return {error:'Не знайдено рядок із назвами класів (5-А, 5-Б…). Скопіюйте таблицю разом із цим рядком.'};
+  const out = []; let day = defDay;
+  for (let i=hi+1; i<rows.length; i++) {
+    const r = rows[i]; let p = null;
+    for (let j=0; j<Math.min(3, r.length); j++) { if (cols[j]) continue;
+      const dd = dayOf(r[j]); if (dd>=0) day = dd;
+      const m = String(r[j]||'').trim().match(/^(\d{1,2})(?:\s*(?:-?й|\.|урок))*\s*$/i); if (m && +m[1]>=1 && +m[1]<=9 && p==null) p = +m[1]; }
+    if (p==null) continue;
+    cols.forEach((c,j) => { if (c) out.push({day, c, p, cell:parseCell(r[j])}); });
+  }
+  if (!out.length) return {error:'Не знайдено рядків з номерами уроків. Перший стовпець має містити номер уроку (1, 2, 3…).'};
+  return {out, classes:cols.filter(Boolean)};
+}
+const findC = c => S.classes.find(x => +x.grade===c.grade && String(x.letter||'').toUpperCase()===c.letter);
+function analyze(res){
+  const newCls = [], newT = new Set(), days = new Set(); let n = 0;
+  res.classes.forEach(c => { if (!findC(c) && !newCls.some(x=>x.grade===c.grade && x.letter===c.letter)) newCls.push(c); });
+  res.out.forEach(x => { days.add(x.day); if (x.cell) { n++; if (x.cell.teacher && !findTeacher(x.cell.teacher)) newT.add(shortName(x.cell.teacher)); } });
+  return {newCls, newT:[...newT], days:[...days].sort(), n};
+}
+function applyImport(res, makeT){
+  const map = {};
+  res.classes.forEach(c => { let x = findC(c); if (!x) { x = {id:'c'+uid(), grade:c.grade, letter:c.letter}; S.classes.push(x); } map[c.grade+'-'+c.letter] = x.id; });
+  const maxP = {p:0, s:0};
+  res.out.forEach(r => {
+    const cid = map[r.c.grade+'-'+r.c.letter]; maxP[r.c.grade<=4?'p':'s'] = Math.max(maxP[r.c.grade<=4?'p':'s'], r.p);
+    if (!r.cell) { setLesson(r.day, cid, r.p, null); return; }
+    let tid = '';
+    if (r.cell.teacher) { let t = findTeacher(r.cell.teacher);
+      if (!t && makeT) { t = {id:'t'+uid(), name:shortName(r.cell.teacher), subjects:''}; S.teachers.push(t); }
+      if (t) tid = t.id; }
+    setLesson(r.day, cid, r.p, {subject:r.cell.subject, teacherId:tid, room:r.cell.room, dist:r.cell.dist});
+  });
+  if (maxP.p > (S.settings.lessonsP||5)) S.settings.lessonsP = Math.min(7, maxP.p);
+  if (maxP.s > S.settings.lessons) S.settings.lessons = Math.min(9, maxP.s);
+  save();
+}
+const cellText = l => l ? [l.subject, tName(l.teacherId)!=='—' ? tName(l.teacherId) : '', l.room].filter(Boolean).join(' / ')+(l.dist?' (дист.)':'') : '';
+function excelCSV(L){
+  const q = v => '"'+String(v).replace(/"/g,'""')+'"', CL = clsOf(L), lines = [['День','Урок'].concat(CL.map(clsLabel))];
+  for (let d=0; d<5; d++) periodsL(L).forEach((p,i) => lines.push([i===0?DAYS[d]:'', p].concat(CL.map(c=>cellText(lesson(d,c.id,p))))));
+  return '﻿'+lines.map(r=>r.map(q).join(';')).join('\r\n');
+}
+window.impModal = function(){
+  openModal('<h3 style="font-size:19px">Вставити розклад з Excel</h3>'+
+    '<p style="margin:0;font-size:14px">Виділіть у Excel таблицю розкладу <b>разом із рядком назв класів</b>, скопіюйте (Ctrl+C) і вставте сюди (Ctrl+V).</p>'+
+    '<details style="font-size:13px;color:var(--mut)"><summary style="cursor:pointer;color:var(--blueD);font-weight:600">Який вигляд має мати таблиця</summary>'+
+    '<p style="margin:6px 0">Перший рядок — класи, перший стовпець — номер уроку. Якщо є стовпець з днями (Понеділок, Вівторок…), програма розкладе весь тиждень сама.</p>'+
+    '<table class="tbl" style="font-size:12px"><tr><th>День</th><th>Урок</th><th>5-А</th><th>5-Б</th></tr><tr><td>Понеділок</td><td>1</td><td>Математика / Шевчук І. П. / 21</td><td>Англійська мова / Бондар Н. В.</td></tr><tr><td></td><td>2</td><td>Українська мова / Коваленко О. М.</td><td>…</td></tr></table>'+
+    '<p style="margin:6px 0">У клітинці: предмет, вчитель і кабінет через «/» або кожне з нового рядка. Найпростіше — завантажте готовий шаблон кнопкою нижче, заповніть його в Excel і вставте сюди.</p></details>'+
+    '<label class="fld">День, якщо в таблиці немає стовпця з днями<select class="inp" id="impDay">'+DAYS.map((d,i)=>'<option value="'+i+'"'+(i===ui.day?' selected':'')+'>'+d+'</option>').join('')+'</select></label>'+
+    '<label class="fld">Таблиця з Excel<textarea class="inp" id="impText" style="min-height:160px;font-size:13px" placeholder="Вставте сюди скопійовану таблицю"></textarea></label>'+
+    '<label style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" id="impNewT" checked style="width:20px;height:20px"> Додати в довідник вчителів, яких там ще немає</label>'+
+    '<div id="impPrev"></div>'+
+    '<div class="row"><button class="btn" data-a="imp-tpl">Шаблон для Excel</button><span style="flex:1"></span><button class="btn" data-a="close">Скасувати</button><button class="btn" data-a="imp-check">Перевірити</button><button class="btn pri" data-a="imp-apply">Вставити в розклад</button></div>');
+  document.querySelector('#modal .dlg').style.width = 'min(720px,100%)';
+};
+const impRead = () => { const t = ($('impText')||{}).value||''; return t.trim() ? parseGrid(t, +$('impDay').value) : {error:'Спершу вставте таблицю.'}; };
+const pl = (n,one,few,many) => { const m10 = n%10, m100 = n%100; return m10===1 && m100!==11 ? one : m10>=2 && m10<=4 && (m100<12 || m100>14) ? few : many; };
+function impPreview(res){
+  const box = $('impPrev'); if (!box) return false;
+  if (res.error) { box.innerHTML = '<div class="warn">'+esc(res.error)+'</div>'; return false; }
+  const a = analyze(res);
+  box.innerHTML = '<div class="card" style="padding:12px 14px;background:#F4F6FB;font-size:14px;line-height:1.7">Знайдено <b>'+a.n+'</b> '+pl(a.n,'урок','уроки','уроків')+' для <b>'+res.classes.length+'</b> '+pl(res.classes.length,'класу','класів','класів')+' · дні: <b>'+a.days.map(d=>DS[d]).join(', ')+'</b>'+
+    (a.newCls.length ? '<br>Нові класи: <b>'+a.newCls.map(c=>c.grade+'-'+c.letter).map(esc).join(', ')+'</b>' : '')+
+    (a.newT.length ? '<br>Вчителів немає в довіднику ('+a.newT.length+'): '+a.newT.map(esc).join(', ') : '<br>Усіх вчителів знайдено в довіднику.')+
+    '<br><span class="muted">Уроки цих класів у вказані дні буде замінено вставленими; порожні клітинки очистяться.</span></div>';
+  return true;
+}
+window.impAct = function(a){
+  if (a==='imp-open') return impModal();
+  if (a==='imp-tpl') return saveFile('Розклад для Excel '+(ui.level==='p'?'1-4':'5-12')+' класи.csv', excelCSV(ui.level));
+  if (a==='imp-check') return impPreview(impRead());
+  if (a==='imp-apply') { const res = impRead(); if (!impPreview(res)) return;
+    if (DEMO && S.classes.length + analyze(res).newCls.length > DEMO_MAX) { closeModal(); return upsell('Більше '+DEMO_MAX+' класів'); }
+    const an = analyze(res); applyImport(res, $('impNewT').checked);
+    ui.level = res.classes[0].grade<=4 ? 'p' : 's'; ui.day = an.days[0]; ui.mode = 'classes'; ui.view = 'schedule';
+    closeModal(); render(); toast('Вставлено уроків: '+an.n+'. Перевірте червоні клітинки, якщо є'); }
+  if (a==='tl-open') { openModal('<h3 style="font-size:19px">Вставити список вчителів</h3><p style="margin:0;font-size:14px">Скопіюйте з Excel два стовпці: <b>ПІБ</b> і <b>предмети</b> (другий можна не заповнювати). Повні імена програма скоротить: «Шевчук Іван Петрович» → «Шевчук І. П.».</p><textarea class="inp" id="tlText" style="min-height:180px;font-size:13px" placeholder="Шевчук Іван Петрович&#9;математика, алгебра"></textarea><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Скасувати</button><button class="btn pri" data-a="tl-apply">Додати вчителів</button></div>'); }
+  if (a==='tl-apply') { const t = ($('tlText')||{}).value||''; const rows = parseDelim(t, t.includes('\t') ? '\t' : ';'); let add = 0, upd = 0;
+    rows.forEach(r => { const nm = shortName(r[0]); if (!nm || /^(піб|прізвище|вчитель)/i.test(nm)) return; const subj = (r[1]||'').trim(), ex = findTeacher(nm);
+      if (ex) { if (subj && !ex.subjects) { ex.subjects = subj; upd++; } } else { S.teachers.push({id:'t'+uid(), name:nm, subjects:subj}); add++; } });
+    save(); closeModal(); render(); toast('Додано вчителів: '+add+(upd?', оновлено предмети: '+upd:'')); }
+};
+}
+
+{
+/* ---------- довідники ---------- */
+const normOf = t => { let any = false, prim = true; Object.values(S.schedule).forEach(day=>Object.entries(day||{}).forEach(([cid,cl])=>Object.values(cl||{}).forEach(l=>{ if (l && l.teacherId===t) { any = true; if (lvlOf(cid)!=='p') prim = false; } }))); return any && prim ? 20 : 18; };
+const loadCell = t => { const n = lessonsOf(t), nm = normOf(t), st = (n/nm).toFixed(2).replace('.',','), over = n > nm;
+  return '<b'+(over?' style="color:#8A5200"':'')+'>'+n+' год</b> <span class="muted">· '+st+' ст.</span><div class="bar"><i style="width:'+Math.min(100,Math.round(n/nm*100))+'%;'+(over?'background:var(--amb)':'')+'"></i></div>'; };
+const lessonsOf = t => { let n = 0; Object.values(S.schedule).forEach(day=>Object.values(day||{}).forEach(cl=>Object.values(cl||{}).forEach(l=>{ if (l && l.teacherId===t) n++; }))); return n; };
+const DT = [['teachers','Вчителі'],['classes','Класи'],['bells','Дзвінки'],['school','Заклад']];
+window.vDirs = function(){
+  let h = '<div class="top"><div><div class="sub">Основні дані школи</div><h1>Довідники</h1></div></div><div class="tabs" role="tablist">'+DT.map(([k,l])=>'<button class="tab'+(ui.dtab===k?' on':'')+'" role="tab" aria-selected="'+(ui.dtab===k)+'" data-a="dtab" data-t="'+k+'">'+l+'</button>').join('')+'</div>';
+  if (ui.dtab==='teachers') {
+    h += '<form class="card row" id="tForm" style="align-items:flex-end"><label class="fld" style="flex:1 1 200px">Прізвище та ініціали<input class="inp" name="name" required placeholder="Іваненко І. І."></label><label class="fld" style="flex:2 1 240px">Предмети (через кому)<input class="inp" name="subjects" placeholder="математика, алгебра"></label><button class="btn pri" type="submit">Додати вчителя</button><button class="btn" type="button" data-a="tl-open">Вставити список з Excel</button></form>';
+    h += '<div class="card" style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>Вчитель</th><th>Предмети</th><th>Навантаження</th><th></th></tr></thead><tbody>'+
+      S.teachers.slice().sort((a,b)=>a.name.localeCompare(b.name,'uk')).map(t=>'<tr><td><input class="inp" style="width:100%" aria-label="Вчитель" data-ed="t" data-id="'+t.id+'" data-f="name" value="'+esc(t.name)+'"></td><td><input class="inp" style="width:100%" aria-label="Предмети" data-ed="t" data-id="'+t.id+'" data-f="subjects" value="'+esc(t.subjects||'')+'"></td><td style="min-width:150px">'+loadCell(t.id)+'</td><td class="num"><button class="btn sm danger" data-a="t-del" data-id="'+t.id+'">Видалити</button></td></tr>').join('')+
+      '</tbody></table>'+(S.teachers.length?'':'<p class="empty">Ще немає вчителів.</p>')+'</div><p class="muted" style="margin:0">Предмети допомагають підбирати заміну: вчитель того самого предмета показується першим. Навантаження рахується з розкладу: ставка — 18 год на тиждень, для вчителів лише початкових класів — 20 год. Бурштиновим позначено роботу понад ставку.</p>';
+  }
+  if (ui.dtab==='classes') {
+    const gOpts = sel => Array.from({length:12},(_,i)=>i+1).map(g=>'<option value="'+g+'"'+(g===sel?' selected':'')+'>'+g+'</option>').join('');
+    h += '<form class="card row" id="cForm" style="align-items:flex-end"><label class="fld">Клас (номер)<select class="inp" name="grade">'+gOpts(5)+'</select></label>'+
+      '<label class="fld">Літери паралелі<select class="inp" name="count"><option value="1">лише А</option><option value="2">А, Б</option><option value="3">А, Б, В</option><option value="4">А, Б, В, Г</option><option value="5">А, Б, В, Г, Д</option></select></label>'+
+      '<button class="btn pri" type="submit">Додати класи</button><span class="muted" style="flex-basis:100%">Наприклад: номер 3 і «А, Б, В» створить 3-А, 3-Б, 3-В. Літеру кожного класу можна потім змінити в таблиці.</span></form>';
+    ['p','s'].forEach(L => {
+      const CL = clsOf(L);
+      h += '<div class="card"><h2 style="font-size:18px;margin-bottom:6px">'+LV[L]+' <span class="muted">· '+CL.length+'</span></h2>'+(CL.length ? '<table class="tbl"><thead><tr><th>Номер</th><th>Літера</th><th class="num">Уроків на тиждень</th><th></th></tr></thead><tbody>'+CL.map(c=>{ let n=0; for(let d=0;d<5;d++) n+=Object.keys((S.schedule[d]||{})[c.id]||{}).length;
+        return '<tr><td><select class="inp" aria-label="Номер класу '+esc(clsLabel(c))+'" data-ed="c" data-id="'+c.id+'" data-f="grade">'+gOpts(+c.grade)+'</select></td><td><input class="inp" style="width:90px" list="letL" aria-label="Літера класу '+esc(clsLabel(c))+'" data-ed="c" data-id="'+c.id+'" data-f="letter" value="'+esc(c.letter||'')+'"></td><td class="num">'+n+'</td><td class="num"><button class="btn sm danger" data-a="c-del" data-id="'+c.id+'">Видалити</button></td></tr>'; }).join('')+'</tbody></table>' : '<p class="muted" style="margin:0">Ще немає класів.</p>')+'</div>';
+    });
+    h += '<datalist id="letL">'+'АБВГДЕЄЖ'.split('').map(x=>'<option value="'+x+'">').join('')+'</datalist>';
+  }
+  if (ui.dtab==='bells') {
+    h += '<div class="cols">'+['p','s'].map(L => {
+      const key = L==='p' ? 'lessonsP' : 'lessons', opts = L==='p' ? [3,4,5,6,7] : [5,6,7,8,9];
+      return '<div class="card" style="flex:1 1 320px;display:flex;flex-direction:column;gap:12px"><h2 style="font-size:18px">'+LV[L]+'</h2><label class="fld">Найбільше уроків на день<select class="inp" data-les="'+key+'">'+opts.map(n=>'<option'+(n===(S.settings[key]||5)?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+        periodsL(L).map(p=>'<div class="row"><b style="width:70px">'+p+' урок</b><input class="inp" type="time" aria-label="'+LV[L]+': початок '+p+' уроку" data-ed="b" data-l="'+L+'" data-i="'+(p-1)+'" data-f="0" value="'+esc(pad5(bellL(L,p)[0]))+'"><span>–</span><input class="inp" type="time" aria-label="'+LV[L]+': кінець '+p+' уроку" data-ed="b" data-l="'+L+'" data-i="'+(p-1)+'" data-f="1" value="'+esc(pad5(bellL(L,p)[1]))+'"></div>').join('')+'</div>';
+    }).join('')+'</div><p class="muted" style="margin:0">За цими часами програма шукає накладки й вільних вчителів: вчитель, що працює і в початковій, і в старшій школі, не потрапить у два класи одночасно.</p>';
+  }
+  if (ui.dtab==='school') {
+    const f = (k,l,ph) => '<label class="fld">'+l+'<input class="inp" data-ed="s" data-f="'+k+'" value="'+esc(S.settings[k]||'')+'" placeholder="'+ph+'"></label>';
+    h += '<div class="card" style="display:flex;flex-direction:column;gap:12px;max-width:560px">'+f('school','Повна назва закладу','Ліцей № 1 … міської ради')+f('city','Населений пункт','м. …')+f('director','Директор (ПІБ)','Прізвище І. Б.')+f('deputy','Заступник директора (ПІБ)','Прізвище І. Б.')+f('orderNo','Номер наступного наказу','1')+'<p class="muted" style="margin:0">Ці дані підставляються в наказ і табель.</p></div>';
+  }
+  return h;
+};
+const pad5 = t => { const m = String(t||'').match(/^(\d{1,2}):(\d{2})/); return m ? pad(m[1])+':'+m[2] : ''; };
+
+/* ---------- дані ---------- */
+window.vData = function(){
+  const code = EDITION==='full' ? (()=>{ try { return localStorage.getItem('rz-access-code')||''; } catch(e) { return ''; } })() : '';
+  return (code ? '<div class="card row" style="justify-content:space-between"><span>Код доступу: <b>'+esc(code)+'</b> · активовано на цьому пристрої</span><button class="btn sm" data-a="gate-out">Ввести інший код</button></div>' : '') + '<div class="top"><div><div class="sub">Збереження і перенесення</div><h1>Дані й резервна копія</h1></div></div>'+
+    '<div class="cols"><div class="card" style="flex:1 1 300px;display:flex;flex-direction:column;gap:12px"><h2 style="font-size:18px">Резервна копія</h2><p class="muted" style="margin:0">Усі дані зберігаються лише в цьому браузері на цьому комп’ютері. Збережіть копію у файл — так ви не втратите розклад і зможете перенести його на інший комп’ютер.</p><button class="btn pri" data-a="exp">Зберегти резервну копію</button>'+
+    '<label class="btn" style="justify-content:center">Відновити з файлу<input type="file" id="imp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>'+
+    '<div class="card" style="flex:1 1 300px;display:flex;flex-direction:column;gap:12px"><h2 style="font-size:18px">Почати заново</h2><p class="muted" style="margin:0">«Чистий аркуш» видаляє приклад: розклад, вчителів, класи, відсутності й заміни. Дзвінки залишаються.</p><button class="btn danger" data-a="wipe">Почати з чистого аркуша</button><button class="btn" data-a="reset">Повернути приклад даних</button></div></div>'+
+    '<div class="card"><h2 style="font-size:18px;margin-bottom:6px">Як почати роботу</h2><ol style="margin:0;padding-left:20px;line-height:1.8"><li>«Довідники» → «Заклад»: назва школи, директор, заступник.</li><li>«Довідники»: внесіть вчителів (з предметами), класи 1–12 з літерами й дзвінки окремо для початкової та старшої школи.</li><li>«Розклад уроків»: натискайте на клітинки або вставте готовий розклад кнопкою «Вставити з Excel».</li><li>«Заміни»: позначте відсутнього — програма підбере вільних вчителів.</li><li>«Наказ» і «Облік годин»: завантажте готові документи.</li></ol></div>';
+};
+
+/* ---------- події ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const a = el.dataset.a;
+  if (a==='close') return closeModal();
+  if (a==='undo') return undo();
+  if (a==='upsell') return upsell('Усі можливості програми');
+  if (a==='gate-out') return window.gateOut && window.gateOut();
+  if (a==='copy-day') return copyDayModal();
+  if (a.startsWith('imp-') || a.startsWith('tl-')) return impAct(a);
+  if (a==='yes') { const f = pendingYes; pendingYes = null; closeModal(); if (f) f(); return; }
+  if (a==='view') { ui.view = el.dataset.v; try { sessionStorage.setItem('rz_view', ui.view); } catch(_){} render(); window.scrollTo(0,0); return; }
+  if (a==='day') { ui.day = +el.dataset.d; return render(); }
+  if (a==='edit') return editCell(ui.day, el.dataset.c, +el.dataset.p);
+  if (a==='edit-d') return editCell(+el.dataset.d, el.dataset.c, +el.dataset.p);
+  if (a==='cell-del') { const f = $('cellForm'); setLesson(+f.dataset.d, f.dataset.c, +f.dataset.p, null); save(); closeModal(); render(); return toast('Урок видалено'); }
+  if (a.startsWith('sch-')) return schAct(a);
+  if (['assign','merge','more','other','sub-del','abs-del','copy-msg','day-sheet','ds-copy','ds-docx','ds-html','ds-print'].includes(a)) return subAct(a, el);
+  if (a.startsWith('o-')) return orderAct(a, el);
+  if (a.startsWith('h-')) return hoursAct(a);
+  if (a==='dtab') { ui.dtab = el.dataset.t; return render(); }
+  if (a==='t-del') { const t = S.teachers.find(x=>x.id===el.dataset.id); return ask('Видалити вчителя «'+t.name+'»? Його уроки в розкладі залишаться без вчителя.', 'Видалити', ()=>{ S.teachers = S.teachers.filter(x=>x.id!==t.id); save(); render(); }); }
+  if (a==='c-del') { const c = S.classes.find(x=>x.id===el.dataset.id); return ask('Видалити клас «'+clsLabel(c)+'» разом з його розкладом?', 'Видалити', ()=>{ S.classes = S.classes.filter(x=>x.id!==c.id); for (let d=0; d<5; d++) if (S.schedule[d]) delete S.schedule[d][c.id]; save(); render(); }); }
+  if (a==='level') { ui.level = el.dataset.l; return render(); }
+  if (a==='exp') return saveFile('Розклад і заміни - резервна копія '+fmt(TODAY)+'.json', JSON.stringify(S, null, 1));
+  if (a==='wipe') return ask('Видалити всі дані й почати з чистого аркуша? Радимо спершу зберегти резервну копію.', 'Очистити', ()=>{ const b = S.settings.bells, l = S.settings.lessons; const st = S.settings; S = seed(); S.teachers=[]; S.classes=[]; S.schedule={}; S.absences=[]; S.subs=[]; S.orders=[]; S.sample=false; S.settings = Object.assign({}, st, {orderNo:'1'}); save(); ui.view='dirs'; ui.dtab='school'; render(); toast('Готово. Почніть із даних закладу'); });
+  if (a==='reset') return ask('Замінити поточні дані прикладом? Поточні дані буде втрачено.', 'Замінити', ()=>{ S = seed(); save(); render(); toast('Приклад даних відновлено'); });
+});
+$('modal').addEventListener('click', e => { if (e.target.id==='modal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key==='Escape' && $('modal').classList.contains('open')) closeModal(); });
+
+document.addEventListener('submit', e => {
+  const f = e.target; e.preventDefault();
+  const v = Object.fromEntries(new FormData(f).entries());
+  if (f.id==='cellForm') {
+    const d = +f.dataset.d, c = f.dataset.c, p = +f.dataset.p;
+    const l = {subject:v.subject.trim(), teacherId:v.teacherId||'', room:(v.room||'').trim(), dist:!!v.dist};
+    if (v.all) for (let i=0; i<5; i++) setLesson(i,c,p,{...l}); else setLesson(d,c,p,l);
+    S.sample = S.sample && true; save(); closeModal(); render(); toast('Урок збережено');
+  }
+  if (f.id==='absForm') {
+    if (!v.t) return toast('Оберіть вчителя');
+    const from = v.from, to = v.to < v.from ? v.from : v.to;
+    S.absences.push({id:uid(), teacherId:v.t, from, to, reason:v.reason}); ui.subDate = workday(from); save(); render(); toast('Відсутність додано — оберіть заміни');
+  }
+  if (f.id==='otherForm') { const k = f.dataset.k, [date,c,p] = k.split('|'), l = lesson(wd(date),c,+p), ab = absenceOf(l.teacherId,date);
+    S.subs.push({id:uid(), date, period:+p, classId:c, subject:l.subject, absentId:l.teacherId, reason:ab?ab.reason:'', type:'other', note:v.note.trim()}); save(); closeModal(); render(); }
+  if (f.id==='copyForm') {
+    const from = +f.dataset.d, L = f.dataset.l, targets = [...f.querySelectorAll('input[name=to]:checked')].map(x=>+x.value);
+    if (!targets.length) return toast('Оберіть хоча б один день');
+    targets.forEach(t => clsOf(L).forEach(c => { S.schedule[t] = S.schedule[t]||{}; S.schedule[t][c.id] = JSON.parse(JSON.stringify((S.schedule[from]||{})[c.id]||{})); }));
+    save(); closeModal(); render(); toast(DAYS[from]+' скопійовано: '+targets.map(t=>DS[t]).join(', '));
+  }
+  if (f.id==='tForm') { S.teachers.push({id:'t'+uid(), name:v.name.trim(), subjects:(v.subjects||'').trim()}); save(); render(); toast('Вчителя додано'); }
+  if (f.id==='cForm' && DEMO && S.classes.length + (+v.count) > DEMO_MAX) return upsell('Більше '+DEMO_MAX+' класів');
+  if (f.id==='cForm') { const g = +v.grade, have = S.classes.filter(c=>+c.grade===g).map(c=>c.letter), added = [];
+    'АБВГД'.slice(0, +v.count).split('').forEach(l => { if (!have.includes(l)) { S.classes.push({id:'c'+uid(), grade:g, letter:l}); added.push(g+'-'+l); } });
+    save(); render(); toast(added.length ? 'Додано: '+added.join(', ') : 'Такі класи вже є'); }
+});
+
+document.addEventListener('change', e => {
+  const el = e.target, id = el.id;
+  if (id==='week' && el.value) { ui.week = monday(el.value); return render(); }
+  if (id==='mode') { ui.mode = el.value; return render(); }
+  if (id==='tsel') { ui.tid = el.value; return render(); }
+  if (id==='subdate' && el.value) { ui.subDate = el.value; ui.ofrom = ui.oto = el.value; ui.ono = null; return render(); }
+  if (id==='ofrom' && el.value) { ui.ono = null; ui.ofrom = el.value; if (ui.oto < ui.ofrom) ui.oto = ui.ofrom; return render(); }
+  if (id==='oto' && el.value) { ui.ono = null; ui.oto = el.value; return render(); }
+  if (id==='odate' && el.value) { ui.odate = el.value; return render(); }
+  if (id==='ono') { ui.ono = el.value.trim(); return render(); }
+  if (id==='hmonth' && el.value) { ui.month = el.value; return render(); }
+  if (el.dataset.les) { S.settings[el.dataset.les] = +el.value; save(); return render(); }
+  if (id==='imp' && el.files && el.files[0]) {
+    const r = new FileReader();
+    r.onload = () => { try { const d = JSON.parse(r.result); if (!Array.isArray(d.teachers) || !d.schedule) throw 0; S = d; save(); render(); toast('Дані відновлено з файлу'); } catch(_) { toast('Це не резервна копія цієї програми'); } };
+    r.readAsText(el.files[0]); return;
+  }
+  const ed = el.dataset.ed; if (!ed) return;
+  if (ed==='t') { const t = S.teachers.find(x=>x.id===el.dataset.id); if (t) t[el.dataset.f] = el.value.trim(); }
+  if (ed==='c') { const c = S.classes.find(x=>x.id===el.dataset.id); if (c) { if (el.dataset.f==='grade') c.grade = +el.value; else c.letter = el.value.trim().toUpperCase(); } save(); return render(); }
+  if (ed==='b') { const B = bells(el.dataset.l||'s'), i = +el.dataset.i; while (B.length <= i) B.push(['','']); B[i][+el.dataset.f] = el.value; }
+  if (ed==='s') S.settings[el.dataset.f] = el.value.trim();
+  save(); if (ed==='s') renderNav();
+});
+
+/* ---------- вхід за кодом (лише повна версія) ---------- */
+if (EDITION==='full') {
+  const API_URL = window.RZ_API_URL || '';
+  const LS_CODE = 'rz-access-code', LS_DEV = 'rz-device-id', LS_OK = 'rz-activated';
+  const LAT = {'А':'A','В':'B','Е':'E','К':'K','М':'M','Н':'H','О':'O','Р':'P','С':'C','Т':'T','Х':'X','І':'I','У':'Y','З':'3'};
+  const canon = k => { const c = String(k||'').toUpperCase().replace(/[АВЕКМНОРСТХІУЗ]/g, x=>LAT[x]).replace(/[^A-Z0-9]/g,''); return c.length===14 ? c.slice(0,2)+'-'+c.slice(2,6)+'-'+c.slice(6,10)+'-'+c.slice(10) : c; };
+  const ls = {get:k=>{ try { return localStorage.getItem(k); } catch(e) { return null; } }, set:(k,v)=>{ try { localStorage.setItem(k,v); } catch(e) {} }, del:k=>{ try { localStorage.removeItem(k); } catch(e) {} }};
+  let dev = ls.get(LS_DEV); if (!dev) { dev = [...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join(''); ls.set(LS_DEV, dev); }
+  const gate = $('gate'), err = $('gateErr');
+  const lock = msg => { document.body.classList.add('locked'); gate.hidden = false; err.textContent = msg||''; setTimeout(()=>$('gateKey').focus(), 50); };
+  const unlock = () => { document.body.classList.remove('locked'); gate.hidden = true; render(); };
+  const MSG = {notfound:'Такого коду немає. Перевірте, чи правильно його введено (RZ-XXXX-XXXX-XXXX).',
+    used:'Цей код уже активовано на іншому пристрої. Якщо ви змінили комп’ютер — напишіть авторці.',
+    blocked:'Цей код вимкнено. Зверніться до авторки.', config:'Програму ще не налаштовано: не вказано адресу перевірки кодів (config.js).',
+    network:'Немає зв’язку з сервером перевірки. Перевірте інтернет і спробуйте ще раз.'};
+  async function call(action, code){
+    if (!/^https:\/\/script\.google\.com\//.test(API_URL)) return {ok:false, reason:'config'};
+    try { const r = await fetch(API_URL+'?action='+action+'&code='+encodeURIComponent(code)+'&device='+dev, {redirect:'follow'}); return await r.json(); }
+    catch(e) { return {ok:false, reason:'network'}; }
+  }
+  window.gateOut = () => { ls.del(LS_CODE); ls.del(LS_OK); $('gateKey').value = ''; lock(); };
+  document.body.classList.add('locked');
+  const saved = ls.get(LS_CODE);
+  if (saved) {
+    if (ls.get(LS_OK)==='1') unlock();
+    call('check', saved).then(r => {
+      if (r.ok) { if (ls.get(LS_OK)!=='1') { ls.set(LS_OK,'1'); unlock(); } }
+      else if (r.reason==='network' || r.reason==='config') { if (ls.get(LS_OK)!=='1') lock(MSG[r.reason]); }   /* без інтернету працює далі */
+      else { ls.del(LS_CODE); ls.del(LS_OK); lock(MSG[r.reason]||MSG.notfound); }
+    });
+  } else lock();
+  $('gateForm').addEventListener('submit', async e => {
+    e.preventDefault(); e.stopPropagation();
+    const code = canon($('gateKey').value);
+    if (code.length!==17 || !code.startsWith('RZ-')) { err.textContent = MSG.notfound; return; }
+    const btn = $('gateBtn'); btn.disabled = true; err.textContent = 'Перевіряю код…';
+    const r = await call('activate', code); btn.disabled = false;
+    if (r.ok) { ls.set(LS_CODE, code); ls.set(LS_OK, '1'); err.textContent = ''; unlock(); }
+    else err.textContent = MSG[r.reason]||MSG.notfound;
+  }, true);
+} else render();
+}
+}
+</script>
+</body>
+</html>
