@@ -185,7 +185,7 @@ function seed(){
     [L('Українська мова','t1','каб. 12'),L('Математика','t2','каб. 21'),L('Англійська мова','t3','каб. 7'),L('Історія України','t4','каб. 15'),L('Фізика','t5','каб. 30'),L('Біологія','t6','каб. 18',1)],
     [L('Математика','t2','каб. 21'),L('Українська мова','t1','каб. 12'),L('Пізнаємо природу','t6','каб. 18'),L('Англійська мова','t3','каб. 7'),L('Інформатика','t10','каб. 25'),L('Фізика','t5','каб. 30')],
     [L('Англійська мова','t3','каб. 7'),L('Географія','t4','каб. 15'),L('Математика','t2','каб. 21'),L('Українська література','t1','каб. 12'),L('Біологія','t6','каб. 18'),L('Фізика','t5','каб. 30')],
-    [L('Історія України','t4','каб. 15'),L('Мистецтво','t8','каб. 5'),L('Українська мова','t7','каб. 9'),L('Алгебра','t2','каб. 21'),L('Англійська мова','t3','каб. 7'),L('Хімія','t6','каб. 31')],
+    [L('Історія України','t4','каб. 15'),L('Мистецтво','t8','каб. 5'),L('Українська мова','t7','каб. 9'),L('Алгебра','t2','каб. 21'),Object.assign(L('Англійська мова','t3','каб. 7'),{split:true, g2:{subject:'Інформатика', teacherId:'t10', room:'каб. 25'}}),L('Хімія','t6','каб. 31')],
     [L('Фізкультура','t9','спортзал'),L('Англійська мова','t3','каб. 7'),L('Мистецтво','t8','каб. 5'),L('Геометрія','t2','каб. 21'),L('Українська мова','t7','каб. 9'),L('Інформатика','t10','каб. 25',1)],
     [L('Інформатика','t10','каб. 25'),L('Фізкультура','t9','спортзал'),L('Технології','t5','майстерня'),L('Англійська мова','t3','каб. 7'),L('Географія','t4','каб. 15'),L('Українська література','t7','каб. 9')],
     [null,null,L('Інформатика','t10','каб. 25'),L('Технології','t5','майстерня'),L('Фізкультура','t9','спортзал'),null]
@@ -297,28 +297,37 @@ const mins = t => { const m = String(t||'').match(/(\d{1,2}):(\d{2})/); return m
 const span = (cid,p) => { const b = bellC(cid,p), a = mins(b[0]), e = mins(b[1]); return a!=null && e!=null && e>a ? [a,e] : [p*1000, p*1000+1]; };
 const overlap = (x,y) => x[0] < y[1] && y[0] < x[1];
 
+/* поділ на групи: урок може мати 1-шу і 2-гу групу зі своїм предметом, вчителем і кабінетом */
+const parts = l => !l ? [] : (l.split && l.g2)
+  ? [{gi:1, subject:l.subject, teacherId:l.teacherId, room:l.room}, {gi:2, subject:l.g2.subject||'', teacherId:l.g2.teacherId||'', room:l.g2.room||''}]
+  : [{gi:0, subject:l.subject, teacherId:l.teacherId, room:l.room}];
+const partOf = (l,gi) => parts(l).find(x => x.gi===(gi||0)) || parts(l)[0];
+const gLbl = gi => gi ? ' ('+gi+' гр.)' : '';
+const hasT = (l,t) => parts(l).some(x => x.teacherId===t);
+const recOf = (date,p,c,gi) => S.subs.find(s => s.date===date && s.period===p && s.classId===c && (s.grp||0)===(gi||0));
 function dayLessons(d){
   const out = [];
-  S.classes.forEach(c => Object.entries((S.schedule[d]||{})[c.id]||{}).forEach(([p,l]) => { if (l) out.push({c:c.id, p:+p, l, sp:span(c.id,+p)}); }));
+  S.classes.forEach(c => Object.entries((S.schedule[d]||{})[c.id]||{}).forEach(([p,l]) => { if (l) parts(l).forEach(x => out.push({c:c.id, p:+p, l, x, sp:span(c.id,+p)})); }));
   return out;
 }
 function conflicts(d){
   const out = {}, all = dayLessons(d), add = (x,msg) => { const k = x.c+'|'+x.p; (out[k] = out[k]||[]).includes(msg) || out[k].push(msg); };
   for (let i=0; i<all.length; i++) for (let j=i+1; j<all.length; j++) {
     const a = all[i], b = all[j]; if (!overlap(a.sp, b.sp)) continue;
-    if (a.l.teacherId && a.l.teacherId===b.l.teacherId) { const m = tName(a.l.teacherId)+' одночасно в '+cName(a.c)+' і '+cName(b.c); add(a,m); add(b,m); }
-    const ra = (a.l.room||'').trim().toLowerCase(), rb = (b.l.room||'').trim().toLowerCase();
-    if (ra && ra===rb && ra!=='спортзал') { const m = 'Кабінет «'+a.l.room+'» зайнятий: '+cName(a.c)+' і '+cName(b.c); add(a,m); add(b,m); }
+    const na = cName(a.c)+gLbl(a.x.gi), nb = cName(b.c)+gLbl(b.x.gi);
+    if (a.x.teacherId && a.x.teacherId===b.x.teacherId) { const m = tName(a.x.teacherId)+' одночасно в '+na+' і '+nb; add(a,m); add(b,m); }
+    const ra = (a.x.room||'').trim().toLowerCase(), rb = (b.x.room||'').trim().toLowerCase();
+    if (ra && ra===rb && ra!=='спортзал') { const m = 'Кабінет «'+a.x.room+'» зайнятий: '+na+' і '+nb; add(a,m); add(b,m); }
   }
   return out;
 }
 const isAbsent = (t,date) => S.absences.some(a => a.teacherId===t && a.from<=date && date<=a.to);
 const absenceOf = (t,date) => S.absences.find(a => a.teacherId===t && a.from<=date && date<=a.to);
-const busy = (t,d,sp) => dayLessons(d).some(x => x.l.teacherId===t && overlap(x.sp, sp));
+const busy = (t,d,sp) => dayLessons(d).some(x => x.x.teacherId===t && overlap(x.sp, sp));
 const subBusy = (t,date,sp) => S.subs.some(s => s.date===date && s.subId===t && overlap(span(s.classId,s.period), sp));
 function taught(t){
   const set = new Set();
-  Object.values(S.schedule).forEach(day => Object.values(day||{}).forEach(cl => Object.values(cl||{}).forEach(l => { if (l && l.teacherId===t) set.add(l.subject.trim().toLowerCase()); })));
+  Object.values(S.schedule).forEach(day => Object.values(day||{}).forEach(cl => Object.values(cl||{}).forEach(l => parts(l).forEach(x => { if (x.teacherId===t && x.subject) set.add(x.subject.trim().toLowerCase()); }))));
   const tt = S.teachers.find(x=>x.id===t);
   (tt && tt.subjects || '').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).forEach(s=>set.add(s));
   return set;
@@ -335,9 +344,9 @@ function lessonsToCover(date){
   const out = [];
   S.absences.filter(a => a.from<=date && date<=a.to).forEach(a => {
     sortCls().forEach(c => periodsL(lvl(c)).forEach(p => { const l = lesson(d,c.id,p);
-      if (l && l.teacherId===a.teacherId) out.push({p, c, l, abs:a, sp:span(c.id,p), rec:S.subs.find(s=>s.date===date && s.period===p && s.classId===c.id)}); }));
+      parts(l).forEach(x => { if (x.teacherId===a.teacherId) out.push({p, c, l, gi:x.gi, subject:x.subject, room:x.room, abs:a, sp:span(c.id,p), rec:recOf(date,p,c.id,x.gi)}); }); }));
   });
-  return out.sort((x,y) => x.sp[0]-y.sp[0] || x.p-y.p);
+  return out.sort((x,y) => x.sp[0]-y.sp[0] || x.p-y.p || x.gi-y.gi);
 }
 const pending = date => lessonsToCover(date).filter(x=>!x.rec).length;
 const decision = s => s.type==='sub' ? tName(s.subId) : s.type==='merge' ? 'Обʼєднано з '+cName(s.mergeWith) : (s.note||'Інше рішення');
@@ -447,10 +456,11 @@ window.vSchedule = function(){
     CL.forEach(c => {
       const l = lesson(d,c.id,p), k = c.id+'|'+p;
       if (!l) { h += '<td><button class="cell add" data-a="edit" data-c="'+c.id+'" data-p="'+p+'" aria-label="Додати урок: '+esc(clsLabel(c))+', '+p+' урок">+</button></td>'; return; }
-      const rec = S.subs.find(s=>s.date===date && s.period===p && s.classId===c.id);
-      const cls = cf[k] ? 'bad' : rec ? 'sub' : l.dist ? 'dist' : '';
-      const tag = cf[k] ? 'Накладка' : rec ? 'Заміна' : l.dist ? 'Дист.' : '';
-      h += '<td><button class="cell '+cls+'" data-a="edit" data-c="'+c.id+'" data-p="'+p+'"'+(cf[k]?' title="'+esc(cf[k].join('; '))+'"':'')+'><b>'+esc(l.subject)+'</b>'+esc(rec ? decision(rec) : tName(l.teacherId))+'<span class="rm"><span>'+esc(l.room||'')+'</span>'+(tag?'<span class="tg">'+tag+'</span>':'')+'</span></button></td>';
+      const ps = parts(l), recs = ps.map(x => recOf(date,p,c.id,x.gi)), anyRec = recs.some(Boolean);
+      const cls = cf[k] ? 'bad' : anyRec ? 'sub' : l.dist ? 'dist' : '';
+      const tag = cf[k] ? 'Накладка' : anyRec ? 'Заміна' : l.dist ? 'Дист.' : '';
+      const body = ps.map((x,i) => '<span style="display:block'+(i?';margin-top:4px;padding-top:4px;border-top:1px dashed #CBD2E6':'')+'"><b>'+(x.gi?x.gi+' гр.: ':'')+esc(x.subject)+'</b>'+esc(recs[i] ? decision(recs[i]) : tName(x.teacherId))+(x.room?' · '+esc(x.room):'')+'</span>').join('');
+      h += '<td><button class="cell '+cls+'" data-a="edit" data-c="'+c.id+'" data-p="'+p+'"'+(cf[k]?' title="'+esc(cf[k].join('; '))+'"':'')+'>'+body+(tag?'<span class="rm"><span></span><span class="tg">'+tag+'</span></span>':'')+'</button></td>';
     });
     h += '</tr>';
   });
@@ -462,22 +472,28 @@ function teacherGrid(){
   maxPeriods().forEach(p => {
     h += '<tr><td class="pn"><b>'+p+'</b></td>';
     for (let d=0; d<5; d++) {
-      const cf = conflicts(d), ls = sortCls().map(c=>({c, l:lesson(d,c.id,p)})).filter(x=>x.l && x.l.teacherId===t); n += ls.length;
-      h += '<td>'+(ls.length ? ls.map(x=>'<button class="cell '+(cf[x.c.id+'|'+p]?'bad':x.l.dist?'dist':'')+'" data-a="edit-d" data-d="'+d+'" data-c="'+x.c.id+'" data-p="'+p+'"><b>'+esc(clsLabel(x.c))+' · '+esc(x.l.subject)+'</b><span class="rm"><span>'+esc(bellC(x.c.id,p).join('–'))+'</span><span>'+esc(x.l.room||'')+'</span></span></button>').join('') : '<div class="cell" style="border-style:dashed;color:#AAB3CF">вільно</div>')+'</td>';
+      const cf = conflicts(d), ls = sortCls().map(c=>({c, l:lesson(d,c.id,p)})).filter(x=>x.l && hasT(x.l,t)).map(x=>({...x, pt:parts(x.l).find(y=>y.teacherId===t)})); n += ls.length;
+      h += '<td>'+(ls.length ? ls.map(x=>'<button class="cell '+(cf[x.c.id+'|'+p]?'bad':x.l.dist?'dist':'')+'" data-a="edit-d" data-d="'+d+'" data-c="'+x.c.id+'" data-p="'+p+'"><b>'+esc(clsLabel(x.c))+gLbl(x.pt.gi)+' · '+esc(x.pt.subject)+'</b><span class="rm"><span>'+esc(bellC(x.c.id,p).join('–'))+'</span><span>'+esc(x.pt.room||'')+'</span></span></button>').join('') : '<div class="cell" style="border-style:dashed;color:#AAB3CF">вільно</div>')+'</td>';
     }
     h += '</tr>';
   });
   return '<p class="muted" style="margin:0">'+esc(tName(t))+': <b>'+n+'</b> уроків на тиждень</p>' + h + '</tbody></table></div>';
 }
 window.editCell = function(d,c,p){
-  const l = lesson(d,c,p) || {subject:'',teacherId:'',room:'',dist:false};
+  const l = lesson(d,c,p) || {subject:'',teacherId:'',room:'',dist:false}, g2 = l.g2 || {subject:'',teacherId:'',room:''}, sp = !!(l.split && l.g2);
   const subjects = new Set(), rooms = new Set();
-  Object.values(S.schedule).forEach(day=>Object.values(day||{}).forEach(cl=>Object.values(cl||{}).forEach(x=>{ if(x){ subjects.add(x.subject); if(x.room) rooms.add(x.room);} })));
+  Object.values(S.schedule).forEach(day=>Object.values(day||{}).forEach(cl=>Object.values(cl||{}).forEach(x=>parts(x).forEach(y=>{ if (y.subject) subjects.add(y.subject); if (y.room) rooms.add(y.room); }))));
   openModal('<h3 style="font-size:19px">'+esc(cName(c))+' · '+DAYS[d]+' · '+p+' урок <span class="muted">('+esc(bellC(c,p).join('–'))+')</span></h3>'+
     '<form id="cellForm" data-d="'+d+'" data-c="'+esc(c)+'" data-p="'+p+'" style="display:flex;flex-direction:column;gap:12px">'+
+    '<label style="display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600"><input type="checkbox" name="split" id="splitChk" style="width:20px;height:20px"'+(sp?' checked':'')+'> Поділ на групи (англійська, інформатика, технології…)</label>'+
+    '<div id="g1title" style="font-weight:700;color:var(--navy)"'+(sp?'':' hidden')+'>1 група</div>'+
     '<label class="fld">Предмет<input class="inp" name="subject" list="subjL" required value="'+esc(l.subject)+'"></label><datalist id="subjL">'+[...subjects].map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>'+
     '<label class="fld">Вчитель<select class="inp" name="teacherId">'+tOpts(l.teacherId,true)+'</select></label>'+
     '<label class="fld">Кабінет<input class="inp" name="room" list="roomL" value="'+esc(l.room)+'"></label><datalist id="roomL">'+[...rooms].map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>'+
+    '<fieldset id="g2box" style="border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;margin:0"'+(sp?'':' hidden')+'><legend style="font-weight:700;color:var(--navy);padding:0 6px">2 група</legend>'+
+    '<label class="fld">Предмет<input class="inp" name="subject2" list="subjL" value="'+esc(g2.subject)+'"></label>'+
+    '<label class="fld">Вчитель<select class="inp" name="teacherId2">'+tOpts(g2.teacherId,true)+'</select></label>'+
+    '<label class="fld">Кабінет<input class="inp" name="room2" list="roomL" value="'+esc(g2.room)+'"></label></fieldset>'+
     '<label style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" name="dist" style="width:20px;height:20px"'+(l.dist?' checked':'')+'> Дистанційний урок</label>'+
     '<label style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" name="all" style="width:20px;height:20px"> Застосувати до цього уроку на всі дні тижня</label>'+
     '<div class="row" style="justify-content:space-between">'+(lesson(d,c,p)?'<button type="button" class="btn danger" data-a="cell-del">Видалити урок</button>':'<span></span>')+
@@ -488,7 +504,7 @@ function weekBlocks(){
   const blocks = [{text:S.settings.school||'', bold:true, align:'center', after:0},{text:LV[L]+'. Розклад уроків на тиждень '+fmt(ui.week)+' – '+fmt(addDays(ui.week,4)), bold:true, align:'center', after:200}];
   for (let d=0; d<5; d++) {
     blocks.push({text:DAYS[d], bold:true, after:60});
-    blocks.push({size:18, table:[['Урок'].concat(CL.map(clsLabel))].concat(periodsL(L).map(p=>[p+'\n'+bellL(L,p).join('–')].concat(CL.map(c=>{ const l=lesson(d,c.id,p); return l ? l.subject+'\n'+tName(l.teacherId)+(l.room?'\n'+l.room:'')+(l.dist?'\n(дист.)':'') : ''; }))))});
+    blocks.push({size:18, table:[['Урок'].concat(CL.map(clsLabel))].concat(periodsL(L).map(p=>[p+'\n'+bellL(L,p).join('–')].concat(CL.map(c=>{ const l=lesson(d,c.id,p); return l ? parts(l).map(x=>(x.gi?x.gi+' гр.: ':'')+x.subject+'\n'+tName(x.teacherId)+(x.room?'\n'+x.room:'')).join('\n— — —\n')+(l.dist?'\n(дист.)':'') : ''; }))))});
   }
   return blocks;
 }
@@ -497,7 +513,7 @@ function weekHTML(){
   let h = '<p style="text-align:center;font-weight:bold;margin:0">'+esc(S.settings.school||'')+'</p><p style="text-align:center;font-weight:bold">'+LV[L]+'. Розклад уроків на тиждень '+fmt(ui.week)+' – '+fmt(addDays(ui.week,4))+'</p>';
   for (let d=0; d<5; d++) {
     h += '<h2>'+DAYS[d]+'</h2><table><tr><th>Урок</th>'+CL.map(c=>'<th>'+esc(clsLabel(c))+'</th>').join('')+'</tr>';
-    periodsL(L).forEach(p => { h += '<tr><td>'+p+'<br><small>'+esc(bellL(L,p).join('–'))+'</small></td>'+CL.map(c=>{ const l=lesson(d,c.id,p); return '<td>'+(l?esc(l.subject)+'<br><small>'+esc(tName(l.teacherId))+(l.room?', '+esc(l.room):'')+(l.dist?' (дист.)':'')+'</small>':'')+'</td>'; }).join('')+'</tr>'; });
+    periodsL(L).forEach(p => { h += '<tr><td>'+p+'<br><small>'+esc(bellL(L,p).join('–'))+'</small></td>'+CL.map(c=>{ const l=lesson(d,c.id,p); return '<td>'+(l?parts(l).map(x=>(x.gi?'<b>'+x.gi+' гр.:</b> ':'')+esc(x.subject)+'<br><small>'+esc(tName(x.teacherId))+(x.room?', '+esc(x.room):'')+'</small>').join('<hr style="border:0;border-top:1px dashed #999;margin:3px 0">')+(l.dist?'<small> (дист.)</small>':''):'')+'</td>'; }).join('')+'</tr>'; });
     h += '</table>';
   }
   return h;
@@ -526,9 +542,9 @@ window.vSubs = function(){
   else {
     h += '<p class="muted" style="margin:0">Уроків до заміни: <b>'+list.length+'</b> · призначено: <b style="color:var(--ok)">'+(list.length-left)+'</b> · очікують: <b style="color:#8A5200">'+left+'</b></p>';
     list.forEach(x => {
-      const head = '<div class="row" style="justify-content:space-between"><div class="row" style="gap:14px"><div class="lsn'+(x.rec?' ok':'')+'">'+x.p+'</div><div><b style="font-size:15px">'+esc(clsLabel(x.c))+' · '+esc(x.l.subject)+'</b><div class="muted">'+esc(bellC(x.c.id,x.p).join('–'))+(x.l.room?' · '+esc(x.l.room):'')+' · замість '+esc(tName(x.abs.teacherId))+'</div></div></div>';
+      const head = '<div class="row" style="justify-content:space-between"><div class="row" style="gap:14px"><div class="lsn'+(x.rec?' ok':'')+'">'+x.p+'</div><div><b style="font-size:15px">'+esc(clsLabel(x.c))+gLbl(x.gi)+' · '+esc(x.subject)+'</b><div class="muted">'+esc(bellC(x.c.id,x.p).join('–'))+(x.room?' · '+esc(x.room):'')+' · замість '+esc(tName(x.abs.teacherId))+'</div></div></div>';
       if (x.rec) { h += '<div class="card">'+head+'<div class="row"><span class="muted">'+(x.rec.type==='sub'?'Заміняє':'Рішення')+'</span><b>'+esc(decision(x.rec))+'</b><span class="pill ok">Призначено</span>'+(x.rec.type==='sub'?'<button class="btn sm" data-a="copy-msg" data-id="'+x.rec.id+'">Скопіювати повідомлення</button>':'')+'<button class="btn sm" data-a="sub-del" data-id="'+x.rec.id+'">Скасувати</button></div></div></div>'; return; }
-      const k = date+'|'+x.c.id+'|'+x.p, cands = candidates(date,x.c.id,x.p,x.l.subject), shown = ui.more[k] ? cands : cands.slice(0,4);
+      const k = date+'|'+x.c.id+'|'+x.p+'|'+x.gi, cands = candidates(date,x.c.id,x.p,x.subject), shown = ui.more[k] ? cands : cands.slice(0,4);
       const others = sortCls().filter(c=>c.id!==x.c.id && lvl(c)===lvl(x.c) && lesson(d,c.id,x.p));
       h += '<div class="card" style="border:2px solid var(--blue);display:flex;flex-direction:column;gap:12px">'+head+'<span class="pill wait">Потрібна заміна</span></div>'+
         (cands.length ? '<div class="muted">Вільні цим уроком — спершу ті, хто веде цей предмет і має найменше замін цього місяця:</div>'+shown.map(c=>'<div class="cand"><div class="av">'+esc(ini(c.t.name))+'</div><div class="nm"><b>'+esc(c.t.name)+'</b><span>'+esc(c.t.subjects||'')+'</span></div>'+(c.match?'<span class="match">Той самий предмет</span>':'')+'<span class="muted" style="min-width:120px">Замін цього місяця: <b>'+c.n+'</b></span><button class="btn sm pri" data-a="assign" data-k="'+esc(k)+'" data-t="'+esc(c.t.id)+'">Призначити</button></div>').join('')+
@@ -540,7 +556,7 @@ window.vSubs = function(){
   }
   return h + '</div></div>';
 };
-const roomOf = s => { const l = lesson(wd(s.date), s.classId, s.period); return l && l.room ? l.room : ''; };
+const roomOf = s => { const l = lesson(wd(s.date), s.classId, s.period); return l ? (partOf(l, s.grp).room||'') : ''; };
 function subMsg(s){
   const r = roomOf(s);
   return tName(s.subId)+', '+DAYS[wd(s.date)].toLowerCase()+' '+fmt(s.date)+', '+s.period+' урок ('+bellC(s.classId,s.period).join('–')+'), '+cName(s.classId)+', '+s.subject+(r?', '+r:'')+(' — заміна замість '+tName(s.absentId)+'.').replace(/\.\.$/,'.');
@@ -573,10 +589,10 @@ window.copyDayModal = function(){
     DAYS.map((n,i)=>i===d?'':'<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" name="to" value="'+i+'" style="width:20px;height:20px"> '+n+'</label>').join('')+
     '<p class="muted" style="margin:0">Розклад обраних днів для цих класів буде замінено. Якщо помилились — «Скасувати останню дію» в меню.</p><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Скасувати</button><button class="btn pri" type="submit">Копіювати</button></div></form>');
 };
-const keyParts = k => { const [date,c,p] = k.split('|'); return {date, c, p:+p}; };
+const keyParts = k => { const [date,c,p,g] = k.split('|'); return {date, c, p:+p, g:+(g||0)}; };
 function recFor(k, extra){
-  const {date,c,p} = keyParts(k), l = lesson(wd(date),c,p), a = S.absences.find(x=>x.teacherId===l.teacherId && x.from<=date && date<=x.to);
-  return Object.assign({id:uid(), date, period:p, classId:c, subject:l.subject, absentId:l.teacherId, reason:a?a.reason:''}, extra);
+  const {date,c,p,g} = keyParts(k), x = partOf(lesson(wd(date),c,p), g), a = S.absences.find(y=>y.teacherId===x.teacherId && y.from<=date && date<=y.to);
+  return Object.assign({id:uid(), date, period:p, classId:c, grp:x.gi, subject:x.subject+gLbl(x.gi), absentId:x.teacherId, reason:a?a.reason:''}, extra);
 }
 window.subAct = function(a, el){
   const k = el.dataset.k;
@@ -753,6 +769,12 @@ const ROOMRX = /^(каб\.?|кабінет|ауд\.?)\s*\S+|^\d{1,3}[а-яa-z]?$
 function parseCell(txt){
   let t = String(txt||'').trim(); if (!t || /^[-—–]+$/.test(t)) return null;
   const dist = /дист/i.test(t); t = t.replace(/\(?\s*дист[а-яіїє.]*\s*\)?/ig,'').trim();
+  if (t.includes('//')) { const [a,b] = t.split('//'); const g1 = parseOne(a), g2 = parseOne(b);
+    if (g1 && g2) return {...g1, dist, g2}; return (g1||g2) ? {...(g1||g2), dist} : null; }
+  const one = parseOne(t); return one ? {...one, dist} : null;
+}
+function parseOne(t){
+  t = String(t||'').trim(); if (!t) return null;
   const parts = t.split(/\n|\/|;|\||,/).map(x=>x.trim()).filter(Boolean);
   let subject = parts.shift()||'', teacher = '', room = '';
   parts.forEach(p => { if (!room && ROOMRX.test(p)) room = p; else if (!teacher) teacher = p; else if (!room) room = p; });
@@ -761,7 +783,7 @@ function parseCell(txt){
       let rest = w.slice(i); const rm = rest.length>1 && /^\d{1,3}[а-яa-z]?$/i.test(rest[rest.length-1]) ? rest.pop() : '';
       subject = w.slice(0,i).join(' '); teacher = rest.join(' '); if (rm && !room) room = rm; break; } } }
   if (room && /^\d/.test(room)) room = 'каб. '+room;
-  return subject ? {subject:cap(subject), teacher, room, dist} : null;
+  return subject ? {subject:cap(subject), teacher, room} : null;
 }
 function parseGrid(text, defDay){
   const dl = text.includes('\t') ? '\t' : (text.includes(';') ? ';' : '\t');
@@ -785,7 +807,7 @@ const findC = c => S.classes.find(x => +x.grade===c.grade && String(x.letter||''
 function analyze(res){
   const newCls = [], newT = new Set(), days = new Set(); let n = 0;
   res.classes.forEach(c => { if (!findC(c) && !newCls.some(x=>x.grade===c.grade && x.letter===c.letter)) newCls.push(c); });
-  res.out.forEach(x => { days.add(x.day); if (x.cell) { n++; if (x.cell.teacher && !findTeacher(x.cell.teacher)) newT.add(shortName(x.cell.teacher)); } });
+  res.out.forEach(x => { days.add(x.day); if (x.cell) { n++; [x.cell, x.cell.g2].forEach(g => { if (g && g.teacher && !findTeacher(g.teacher)) newT.add(shortName(g.teacher)); }); } });
   return {newCls, newT:[...newT], days:[...days].sort(), n};
 }
 function applyImport(res, makeT){
@@ -795,17 +817,18 @@ function applyImport(res, makeT){
   res.out.forEach(r => {
     const cid = map[r.c.grade+'-'+r.c.letter]; maxP[r.c.grade<=4?'p':'s'] = Math.max(maxP[r.c.grade<=4?'p':'s'], r.p);
     if (!r.cell) { setLesson(r.day, cid, r.p, null); return; }
-    let tid = '';
-    if (r.cell.teacher) { let t = findTeacher(r.cell.teacher);
-      if (!t && makeT) { t = {id:'t'+uid(), name:shortName(r.cell.teacher), subjects:''}; S.teachers.push(t); }
-      if (t) tid = t.id; }
-    setLesson(r.day, cid, r.p, {subject:r.cell.subject, teacherId:tid, room:r.cell.room, dist:r.cell.dist});
+    const tidOf = name => { if (!name) return ''; let t = findTeacher(name);
+      if (!t && makeT) { t = {id:'t'+uid(), name:shortName(name), subjects:''}; S.teachers.push(t); }
+      return t ? t.id : ''; };
+    const les = {subject:r.cell.subject, teacherId:tidOf(r.cell.teacher), room:r.cell.room, dist:r.cell.dist};
+    if (r.cell.g2) { les.split = true; les.g2 = {subject:r.cell.g2.subject, teacherId:tidOf(r.cell.g2.teacher), room:r.cell.g2.room}; }
+    setLesson(r.day, cid, r.p, les);
   });
   if (maxP.p > (S.settings.lessonsP||5)) S.settings.lessonsP = Math.min(7, maxP.p);
   if (maxP.s > S.settings.lessons) S.settings.lessons = Math.min(9, maxP.s);
   save();
 }
-const cellText = l => l ? [l.subject, tName(l.teacherId)!=='—' ? tName(l.teacherId) : '', l.room].filter(Boolean).join(' / ')+(l.dist?' (дист.)':'') : '';
+const cellText = l => l ? parts(l).map(x => [x.subject, tName(x.teacherId)!=='—' ? tName(x.teacherId) : '', x.room].filter(Boolean).join(' / ')).join(' // ')+(l.dist?' (дист.)':'') : '';
 function excelCSV(L){
   const q = v => '"'+String(v).replace(/"/g,'""')+'"', CL = clsOf(L), lines = [['День','Урок'].concat(CL.map(clsLabel))];
   for (let d=0; d<5; d++) periodsL(L).forEach((p,i) => lines.push([i===0?DAYS[d]:'', p].concat(CL.map(c=>cellText(lesson(d,c.id,p))))));
@@ -817,6 +840,7 @@ window.impModal = function(){
     '<details style="font-size:13px;color:var(--mut)"><summary style="cursor:pointer;color:var(--blueD);font-weight:600">Який вигляд має мати таблиця</summary>'+
     '<p style="margin:6px 0">Перший рядок — класи, перший стовпець — номер уроку. Якщо є стовпець з днями (Понеділок, Вівторок…), програма розкладе весь тиждень сама.</p>'+
     '<table class="tbl" style="font-size:12px"><tr><th>День</th><th>Урок</th><th>5-А</th><th>5-Б</th></tr><tr><td>Понеділок</td><td>1</td><td>Математика / Шевчук І. П. / 21</td><td>Англійська мова / Бондар Н. В.</td></tr><tr><td></td><td>2</td><td>Українська мова / Коваленко О. М.</td><td>…</td></tr></table>'+
+    '<p style="margin:6px 0">Поділ на групи — дві групи через «//»: Англійська мова / Бондар Н. В. / 7 // Інформатика / Лисенко Д. Р. / 25.</p>'+
     '<p style="margin:6px 0">У клітинці: предмет, вчитель і кабінет через «/» або кожне з нового рядка. Найпростіше — завантажте готовий шаблон кнопкою нижче, заповніть його в Excel і вставте сюди.</p></details>'+
     '<label class="fld">День, якщо в таблиці немає стовпця з днями<select class="inp" id="impDay">'+DAYS.map((d,i)=>'<option value="'+i+'"'+(i===ui.day?' selected':'')+'>'+d+'</option>').join('')+'</select></label>'+
     '<label class="fld">Таблиця з Excel<textarea class="inp" id="impText" style="min-height:160px;font-size:13px" placeholder="Вставте сюди скопійовану таблицю"></textarea></label>'+
@@ -856,10 +880,10 @@ window.impAct = function(a){
 
 {
 /* ---------- довідники ---------- */
-const normOf = t => { let any = false, prim = true; Object.values(S.schedule).forEach(day=>Object.entries(day||{}).forEach(([cid,cl])=>Object.values(cl||{}).forEach(l=>{ if (l && l.teacherId===t) { any = true; if (lvlOf(cid)!=='p') prim = false; } }))); return any && prim ? 20 : 18; };
+const normOf = t => { let any = false, prim = true; Object.values(S.schedule).forEach(day=>Object.entries(day||{}).forEach(([cid,cl])=>Object.values(cl||{}).forEach(l=>{ if (l && hasT(l,t)) { any = true; if (lvlOf(cid)!=='p') prim = false; } }))); return any && prim ? 20 : 18; };
 const loadCell = t => { const n = lessonsOf(t), nm = normOf(t), st = (n/nm).toFixed(2).replace('.',','), over = n > nm;
   return '<b'+(over?' style="color:#8A5200"':'')+'>'+n+' год</b> <span class="muted">· '+st+' ст.</span><div class="bar"><i style="width:'+Math.min(100,Math.round(n/nm*100))+'%;'+(over?'background:var(--amb)':'')+'"></i></div>'; };
-const lessonsOf = t => { let n = 0; Object.values(S.schedule).forEach(day=>Object.values(day||{}).forEach(cl=>Object.values(cl||{}).forEach(l=>{ if (l && l.teacherId===t) n++; }))); return n; };
+const lessonsOf = t => { let n = 0; Object.values(S.schedule).forEach(day=>Object.values(day||{}).forEach(cl=>Object.values(cl||{}).forEach(l=>{ parts(l).forEach(x=>{ if (x.teacherId===t) n++; }); }))); return n; };
 const DT = [['teachers','Вчителі'],['classes','Класи'],['bells','Дзвінки'],['school','Заклад']];
 window.vDirs = function(){
   let h = '<div class="top"><div><div class="sub">Основні дані школи</div><h1>Довідники</h1></div></div><div class="tabs" role="tablist">'+DT.map(([k,l])=>'<button class="tab'+(ui.dtab===k?' on':'')+'" role="tab" aria-selected="'+(ui.dtab===k)+'" data-a="dtab" data-t="'+k+'">'+l+'</button>').join('')+'</div>';
@@ -943,7 +967,8 @@ document.addEventListener('submit', e => {
   if (f.id==='cellForm') {
     const d = +f.dataset.d, c = f.dataset.c, p = +f.dataset.p;
     const l = {subject:v.subject.trim(), teacherId:v.teacherId||'', room:(v.room||'').trim(), dist:!!v.dist};
-    if (v.all) for (let i=0; i<5; i++) setLesson(i,c,p,{...l}); else setLesson(d,c,p,l);
+    if (v.split && (v.subject2||'').trim()) { l.split = true; l.g2 = {subject:v.subject2.trim(), teacherId:v.teacherId2||'', room:(v.room2||'').trim()}; }
+    if (v.all) for (let i=0; i<5; i++) setLesson(i,c,p,JSON.parse(JSON.stringify(l))); else setLesson(d,c,p,l);
     S.sample = S.sample && true; save(); closeModal(); render(); toast('Урок збережено');
   }
   if (f.id==='absForm') {
@@ -951,8 +976,7 @@ document.addEventListener('submit', e => {
     const from = v.from, to = v.to < v.from ? v.from : v.to;
     S.absences.push({id:uid(), teacherId:v.t, from, to, reason:v.reason}); ui.subDate = workday(from); save(); render(); toast('Відсутність додано — оберіть заміни');
   }
-  if (f.id==='otherForm') { const k = f.dataset.k, [date,c,p] = k.split('|'), l = lesson(wd(date),c,+p), ab = absenceOf(l.teacherId,date);
-    S.subs.push({id:uid(), date, period:+p, classId:c, subject:l.subject, absentId:l.teacherId, reason:ab?ab.reason:'', type:'other', note:v.note.trim()}); save(); closeModal(); render(); }
+  if (f.id==='otherForm') { S.subs.push(recFor(f.dataset.k, {type:'other', note:v.note.trim()})); save(); closeModal(); render(); }
   if (f.id==='copyForm') {
     const from = +f.dataset.d, L = f.dataset.l, targets = [...f.querySelectorAll('input[name=to]:checked')].map(x=>+x.value);
     if (!targets.length) return toast('Оберіть хоча б один день');
@@ -970,6 +994,7 @@ document.addEventListener('change', e => {
   const el = e.target, id = el.id;
   if (id==='week' && el.value) { ui.week = monday(el.value); return render(); }
   if (id==='mode') { ui.mode = el.value; return render(); }
+  if (id==='splitChk') { $('g2box').hidden = !el.checked; $('g1title').hidden = !el.checked; const s2 = document.querySelector('#cellForm [name=subject2]'); if (el.checked && s2) s2.focus(); return; }
   if (id==='tsel') { ui.tid = el.value; return render(); }
   if (id==='subdate' && el.value) { ui.subDate = el.value; ui.ofrom = ui.oto = el.value; ui.ono = null; return render(); }
   if (id==='ofrom' && el.value) { ui.ono = null; ui.ofrom = el.value; if (ui.oto < ui.ofrom) ui.oto = ui.ofrom; return render(); }
